@@ -1,12 +1,15 @@
 // The only pane of a space's hidden placeholder tab (see spaces-card), shown when you click the space
-// or close its last tab. A row of buttons starts a terminal, Claude, Codex or Pi in a new tab, as
-// Cmd-T, Cmd-Shift-C and Cmd-Shift-X do; under it, a card per tab in the space, the ones that need
-// you first, each with the end of its screen; on hover, × closes it. With no tabs, only the buttons.
+// or close its last tab. A row of buttons starts a terminal or one of the agents installed on the
+// space's machine (as the + menu lists them, new-menu-plus) in a new tab; under it, a card per tab
+// in the space, the ones that need you first, each with the end of its screen; on hover, × closes
+// it. With no tabs, only the buttons.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, spaces, panes, agents, knownAgents, run, hc, shared, settings, home } from "herdr";
+import { theme, spaces, panes, agents, knownAgents, run, hc, shared, setShared, settings, home } from "herdr";
 
-const STARTS = [["claude", "Claude"], ["codex", "Codex"], ["pi", "Pi"]];
+// The last agents each machine reported (shared with new-menu-plus), shown at once while
+// knownAgents() checks again.
+const KNOWN = "new-menu.agents";
 const EMPTY = "space-empty";
 const SNAPSHOT_LINES = 8;
 const CONTENT_MAX_W = 1080;
@@ -65,15 +68,24 @@ function icon(p, size, color) {
 
 export default class SpaceEmpty extends View {
   init(_props, cx) {
-    this.icons = {};
+    this.checked = new Set(); // machines whose agents this view asked for
     this.screens = {}; // terminal -> its snapshot lines
     this.readAt = 0;
     cx.timer.every(REFRESH_MS, (cx) => cx.notify());
-    cx.spawn(async (cx) => {
-      const machine = spaces().find((s) => s.active)?.machine;
-      for (const a of await knownAgents({ on: machine })) this.icons[a.key] = a;
-      cx.notify();
-    });
+  }
+
+  // The shown space's machine decides, not the one shown when this view loaded: a reload
+  // loads every space's copy at once.
+  installed(machine, cx) {
+    const where = machine ?? "";
+    if (!this.checked.has(where)) {
+      this.checked.add(where);
+      cx.spawn(async (cx) => {
+        setShared(KNOWN, { ...shared(KNOWN), [where]: await knownAgents({ on: machine }) });
+        cx.notify();
+      });
+    }
+    return (shared(KNOWN)?.[where] ?? []).filter((a) => a.installed && a.key !== "opencode");
   }
 
   refresh(space, cards, cx) {
@@ -95,10 +107,10 @@ export default class SpaceEmpty extends View {
       .child(pic).child(label);
   }
 
-  startButtons(t) {
+  startButtons(t, machine, cx) {
     return [
       this.startButton(t, "terminal", svg("icons/shell.svg").size(18).text_color(t.foreground), "Terminal", null),
-      ...STARTS.map(([key, label]) => this.startButton(t, key, icon(this.icons[key], 18, t.foreground) ?? div().size(18), label, [key])),
+      ...this.installed(machine, cx).map((a) => this.startButton(t, a.key, icon(a, 18, t.foreground) ?? div().size(18), a.name, a.run)),
     ];
   }
 
@@ -159,7 +171,7 @@ export default class SpaceEmpty extends View {
     // With fewer than two cards, one narrow column, so nothing sits off to one side.
     return v_flex().id("space-empty").size_full().bg(t.background).text_size(13).overflow_y_scrollbar()
       .child(v_flex().w_full().max_w(cards.length > 1 ? CONTENT_MAX_W : COLUMN_MAX_W).mx_auto().my_auto().px(24).py(22).gap(12)
-        .child(h_flex().gap(12).justify_center().mb(16).children(this.startButtons(t)))
+        .child(h_flex().gap(12).justify_center().mb(16).children(this.startButtons(t, space?.machine, cx)))
         .when(cards.length > 0, (el) => el.child(div().text_size(12).text_color(t.dim).child(`Running here · ${cards.length}`)))
         .when(cards.length === 1, (el) => el.child(this.card(t, cards[0], changed, now)))
         .when(cards.length > 1, (el) => el.children(rows.map((row) => h_flex().gap(12)
