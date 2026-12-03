@@ -514,7 +514,7 @@ export default class Spaces extends View {
         // A release with no press on a row (the + takes its press) is no click.
         if (from !== null && from !== i) run("space.move", { id: spaces()[from].id, index: i + 1 });
         else if (from === i) {
-          // Always its placeholder's choices, agents or not (top-bar closes the side panel there);
+          // Always its placeholder's choices, agents or not (sidebar-top closes the side panel there);
           // its tabs are the rows under it.
           const held = placeholders(panes()), ph = w.tabs?.find((c) => held.has(c.id));
           run("space.select", { id: w.id });

@@ -15,10 +15,10 @@
           "type": "column",
           "children": [
             {
-              "id": "sidebar-title",
+              "id": "sidebar-top",
               "type": "block",
               "content": {
-                "mod": "sidebar-title"
+                "mod": "sidebar-top"
               },
               "size": {
                 "px": 36
@@ -44,81 +44,11 @@
                     "color": "border"
                   },
                   "radius": 10
-                }
-              ]
-            },
-            {
-              "id": "sidebar-bottom",
-              "type": "column",
-              "children": [],
-              "size": {
-                "px": 8
-              }
-            }
-          ],
-          "size": {
-            "px": 280
-          },
-          "min": 280,
-          "max": 480,
-          "resizable": false
-        },
-        {
-          "id": "work",
-          "type": "column",
-          "children": [
-            {
-              "id": "top-bar",
-              "type": "block",
-              "content": {
-                "mod": "top-bar"
-              },
-              "size": {
-                "px": 36
-              },
-              "window_drag": true
-            },
-            {
-              "id": "work-body",
-              "type": "row",
-              "children": [
-                {
-                  "id": "main",
-                  "type": "block",
-                  "content": {
-                    "tab": "active",
-                    "pane": {
-                      "background": "background",
-                      "border": {
-                        "width": 1,
-                        "color": "border"
-                      },
-                      "focus": {
-                        "width": 1,
-                        "color": "#61afef80"
-                      },
-                      "radius": 10,
-                      "gap": 8,
-                      "lone": true,
-                      "header": {
-                        "content": {
-                          "mod": "pane-corner"
-                        },
-                        "reveal": "hover",
-                        "height": 40,
-                        "position": "bottom"
-                      }
-                    }
-                  }
                 },
                 {
                   "id": "panel",
                   "type": "column",
-                  "size": {
-                    "px": 368
-                  },
-                  "min": 280,
-                  "max": 900,
+                  "min": 160,
                   "hidden": true,
                   "children": [
                     {
@@ -149,10 +79,70 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "size": {
+                    "weight": 1
+                  }
                 }
               ],
               "gap": 8
+            },
+            {
+              "id": "sidebar-bottom",
+              "type": "column",
+              "children": [],
+              "size": {
+                "px": 8
+              }
+            }
+          ],
+          "size": {
+            "px": 280
+          },
+          "min": 280,
+          "max": 480,
+          "resizable": false
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "children": [
+            {
+              "id": "work-top",
+              "type": "column",
+              "children": [],
+              "size": {
+                "px": 8
+              },
+              "window_drag": true
+            },
+            {
+              "id": "main",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "#61afef80"
+                  },
+                  "radius": 10,
+                  "gap": 8,
+                  "lone": true,
+                  "header": {
+                    "content": {
+                      "mod": "sheet-pane"
+                    },
+                    "program_background": true,
+                    "height": 32
+                  }
+                }
+              }
             },
             {
               "id": "work-bottom",
@@ -179,6 +169,9 @@
     12
   ],
   "titlebar": "none",
+  "link_handlers": [
+    "file-view"
+  ],
   "traffic_lights": [
     12,
     10

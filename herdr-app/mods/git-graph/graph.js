@@ -475,32 +475,22 @@ export class Graph {
       .child(svg(icon(glyph)).size(13).flex_none()).when(Boolean(tip), (e) => e.child(tip));
   }
 
-  header(t) {
-    const ready = this.state === "ready" || this.state === "empty";
-    const where = this.current ?? (this.head ? `detached at ${this.head.slice(0, 8)}` : null);
-    return h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-      .child(div().text_size(13).font_semibold().child("Graph"))
-      // Which branch you're on, always in view.
-      .when(ready && Boolean(where), (e) => e.child(h_flex().h(22).px(7).gap(5).min_w(0).items_center().rounded(6).bg(t.accent + "26").text_color(t.accent)
-        .child(svg(icon(this.current ? "branch" : "commit")).size(12).flex_none()).child(div().min_w(0).truncate().text_size(11.5).font_semibold().child(where))))
-      .child(div().flex_1())
-      .when(this.state !== "nofolder", (e) => e.child(this.iconButton("graph-refresh", "refresh", this.fetching ? "Fetching…" : null, false,
-        (_e, cx) => ready && this.remoteNames?.length > 0 ? this.fetch(cx) : this.refresh(cx), t)));
-  }
-
   toolbar(t) {
     const segment = (id, text, on, action) => div().id(id).h(22).px(9).flex().items_center().rounded(5).text_size(11.5).cursor_pointer()
       .bg(on ? t.raised : t.background).text_color(on ? t.foreground : t.muted).when(on, (e) => e.border_1().border_color(t.border))
       .hover((s) => s.text_color(t.foreground)).on_click(action).child(text);
     return h_flex().h(34).flex_none().px(10).gap(8).items_center().border_b(1).border_color(t.border)
       .child(h_flex().p(2).gap(2).rounded(7).bg(t.background).border_1().border_color(t.border)
-        .child(segment("graph-all", "All branches", this.all, (_e, cx) => this.setScope(true, cx)))
+        .child(segment("graph-all", "All", this.all, (_e, cx) => this.setScope(true, cx)))
         .child(segment("graph-current", "Current", !this.all, (_e, cx) => this.setScope(false, cx))))
       .child(h_flex().id("graph-remotes").h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().text_size(11.5).text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setRemotes(cx))
         .child(div().size(13).rounded(3).border_1().border_color(this.remotes ? t.accent : t.input).when(this.remotes, (e) => e.bg(t.accent)).flex().items_center().justify_center()
           .when(this.remotes, (e) => e.child(svg(icon("check")).size(10).text_color(t.accent_foreground))))
-        .child("Remotes"));
+        .child("Remotes"))
+      .child(div().flex_1())
+      .child(this.iconButton("graph-refresh", "refresh", this.fetching ? "Fetching…" : null, false,
+        (_e, cx) => this.remoteNames?.length > 0 ? this.fetch(cx) : this.refresh(cx), t));
   }
 
   columns(t, width) {
@@ -600,7 +590,8 @@ export class Graph {
       .child(div().size(46).rounded(12).bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center()
         .child(svg(icon(glyph)).size(22).text_color(s === "error" ? t.ansi1 : t.muted)))
       .child(div().text_size(14).font_semibold().text_color(t.foreground).child(title))
-      .when(Boolean(body), (e) => e.child(div().max_w(280).text_center().text_size(12).text_color(t.muted).child(body)));
+      .when(Boolean(body), (e) => e.child(div().max_w(280).text_center().text_size(12).text_color(t.muted).child(body)))
+      .when(s === "error", (e) => e.child(this.iconButton("graph-retry", "refresh", "Try again", false, (_e, cx) => this.refresh(cx), t)));
   }
 
   render(cx) {
@@ -622,7 +613,6 @@ export class Graph {
         if (wide !== this.wide || graphMax !== this.graphMax) { this.wide = wide; this.graphMax = graphMax; cx.notify(); }
         if (this.labelRoom() !== this.room) { this.relabel(); cx.notify(); }
       })
-      .child(this.header(t))
       .when(ready, (e) => e.child(this.toolbar(t)).child(this.columns(t, this.graphWidth())).child(this.list(t, mono)))
       .when(!ready, (e) => e.child(this.empty(t)));
   }

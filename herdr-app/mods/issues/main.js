@@ -129,13 +129,6 @@ export default class Issues extends View {
       : this.error ? this.error : !list?.[this.state] ? "Loading issues…" : this.query.trim() ? "No issues match"
       : `No ${this.state === "OPEN" ? "open" : "closed"} issues`;
     return v_flex().id("issues").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(svg("mods/issues/circle-dot.svg").size(14).flex_none().text_color(t.ansi2))
-        .child(div().font_semibold().child("Issues"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(repo ?? ""))
-        .when(Boolean(repo), (e) => e.child(div().id("issues-refresh").size(24).flex_none().flex().items_center().justify_center().rounded(6).cursor_pointer()
-          .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { this.fetch(cx); cx.notify(); })
-          .child(loading ? svg("mods/workspace-chrome/spinner.svg").size(13).text_color(t.working).spin(900) : svg("mods/git-graph/icons/refresh.svg").size(13)))))
       .child(v_flex().flex_none().px(8).pt(8).pb(6).gap(6).border_b(1).border_color(t.border)
         .child(h_flex().id("issues-filter").h(30).px(8).gap(6).items_center().rounded(7).border_1().border_color(this.typing ? t.accent : t.border).cursor_text()
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -144,7 +137,11 @@ export default class Issues extends View {
           .child(Input.new(this.input).flex_1().h_full().text_size(12).text_color(t.foreground)))
         .child(h_flex().child(h_flex().flex_none().p(2).gap(2).rounded(8).border_1().border_color(t.border)
           .child(this.segment("issues-open", `Open${count("OPEN")}`, this.state === "OPEN", t, () => { this.state = "OPEN"; }))
-          .child(this.segment("issues-closed", `Closed${count("CLOSED")}`, this.state === "CLOSED", t, () => { this.state = "CLOSED"; })))))
+          .child(this.segment("issues-closed", `Closed${count("CLOSED")}`, this.state === "CLOSED", t, () => { this.state = "CLOSED"; })))
+          .child(div().flex_1())
+          .when(Boolean(repo), (e) => e.child(div().id("issues-refresh").size(24).flex_none().flex().items_center().justify_center().rounded(6).cursor_pointer()
+            .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { this.fetch(cx); cx.notify(); })
+            .child(loading ? svg("mods/workspace-chrome/spinner.svg").size(13).text_color(t.working).spin(900) : svg("mods/git-graph/icons/refresh.svg").size(13))))))
       .child(div().flex_1().min_h(0).relative()
         .child(lazyList("issues-list", rows.length, (i) => String(rows[i].number), (i) => {
           const issue = rows[i];

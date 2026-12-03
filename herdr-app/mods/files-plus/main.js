@@ -521,9 +521,6 @@ export default class Files extends View {
         else return;
         cx.stop_propagation();
       })
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().font_semibold().child("Files"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.root?.split(/[\\/]/).pop() ?? "")))
       .child(h_flex().flex_none().px(8).pt(8).pb(2).child(h_flex().id("files-search").when(Boolean(this.scope) && !this.input.value(), el => el.key_context("FilesUnscope"))
         .on_action("files_unscope", (_e, cx) => { this.scope = null; this.search("", cx); })
         .flex_1().h(30).px(8).gap(6).items_center().rounded(7)

@@ -1,4 +1,4 @@
-// Tabs for the files and diffs the Files and Graph panels opened in this tab: editable files
+// Tabs for the files and diffs the Files and Graph panels opened in this tab, and for paths Cmd-clicked in its terminals (link.js): editable files
 // (Markdown rendered until Source), and diffs stacked (removed lines above added ones), colored by
 // the vendored Prism (prism.js) and scrolling sideways for long lines. Cmd-S saves (keys.json binds it to `file-view.save`); Cmd-F searches the
 // shown file from the Files panel's search box; a file changed on disk since it was opened needs a
@@ -216,7 +216,7 @@ export default class FileView extends View {
     setShared("file-view", { ...(shared("file-view") ?? {}), [props().tab]: view });
   }
 
-  // Closes this viewer and forgets its files, as closing its last tab does: top-bar asks (shared
+  // Closes this viewer and forgets its files, as closing its last tab does: sidebar-top asks (shared
   // `file-view.leave`: the tab) when its tab, a space's placeholder, is shown again. A viewer with
   // unsaved edits stays.
   leave(cx) {
@@ -301,6 +301,21 @@ export default class FileView extends View {
       doc.text = doc.code.value(); doc.dirty = doc.text !== doc.saved;
       cx.notify();
     });
+  }
+
+  // Puts the cursor at a Cmd-clicked path's line and column (link.js) once its file has loaded;
+  // Markdown shows its source for that. The editor takes the cursor only after this render.
+  jump(goto, cx) {
+    const doc = this.docs.get(goto.file);
+    if (!doc?.loaded) return;
+    this.went = goto.at;
+    if (!doc.code) return;
+    doc.source = true;
+    const lines = doc.text.split("\n"), row = Math.min(goto.line, lines.length) - 1;
+    let at = 0;
+    for (let i = 0; i < row; i++) at += lines[i].length + 1;
+    at += Math.min(goto.column - 1, lines[row].length);
+    cx.timer.after(0, () => doc.code.set_selected_range({ start: at, end: at }));
   }
 
   // Opens docs for new entries, releases closed ones, and watches the folders of local files
@@ -399,8 +414,9 @@ export default class FileView extends View {
   render(cx) {
     // Asked here, not by command: a viewer in a tab shown again may only start now.
     if (shared("file-view.leave") === props()?.tab) { setShared("file-view.leave", null); this.leave(cx); }
-    const { files, active } = this.view();
+    const { files, active, goto } = this.view();
     this.sync(files, cx);
+    if (goto && goto.at !== this.went) this.jump(goto, cx);
     const t = theme(), doc = this.docs.get(active), entry = doc?.entry;
     const markdown = entry && !entry.diff && !entry.issue && MARKDOWN.has(extOf(entry.file));
     const names = files.map(e => e.issue ? `#${e.issue.number} ${e.issue.title}` : nameOf(e.file) + (e.diff ? ` · ${e.diff.commit ? e.diff.commit.slice(0, 7) : "changes"}` : ""));
