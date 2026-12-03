@@ -30,11 +30,8 @@ function find(node, id) {
   return null;
 }
 
-// Whether this panel is the side panel showing (read only when the list is due a fetch).
-function showing() {
-  const root = layout();
-  return !find(root, "panel")?.hidden && find(root, "panel-body")?.active === "issues";
-}
+// Whether the sidebar shows this panel (read only when the list is due a fetch).
+const showing = () => find(layout(), "sidebar-body")?.active === "issues";
 
 const issueId = (repo, number) => `issue:${repo}#${number}`;
 
@@ -128,7 +125,7 @@ export default class Issues extends View {
     const empty = repo === undefined ? "Looking for the repository…" : !repo ? "No GitHub repository here"
       : this.error ? this.error : !list?.[this.state] ? "Loading issues…" : this.query.trim() ? "No issues match"
       : `No ${this.state === "OPEN" ? "open" : "closed"} issues`;
-    return v_flex().id("issues").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
+    return v_flex().id("issues").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
       .child(v_flex().flex_none().px(8).pt(8).pb(6).gap(6).border_b(1).border_color(t.border)
         .child(h_flex().id("issues-filter").h(30).px(8).gap(6).items_center().rounded(7).border_1().border_color(this.typing ? t.accent : t.border).cursor_text()
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())

@@ -510,7 +510,7 @@ export default class Files extends View {
   render(cx) {
     if (key() !== this.context) this.refresh(cx);
     const t = theme(), viewing = (shared(VIEW) ?? {})[focused()?.tab]?.active;
-    return v_flex().id("files").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
+    return v_flex().id("files").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
       .track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (this.edit && e.key === "escape") { this.edit = null; cx.notify(); cx.stop_propagation(); return; }

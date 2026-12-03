@@ -600,7 +600,7 @@ export class Graph {
     if (changed !== this.seenChange) { this.seenChange = changed; if (this.root) this.refresh(cx); }
     const t = theme(), mono = settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
     if (ready) this.sizeColumns();
-    return v_flex().id("git-graph").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border)
+    return v_flex().id("git-graph").size_full().min_h(0).bg(t.background)
       .text_color(t.foreground).text_size(12.5).track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key !== "escape" || !this.selected) return;

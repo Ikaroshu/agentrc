@@ -177,8 +177,7 @@ export default class FileView extends View {
     const entry = this.docs.get(this.view().active)?.entry;
     if (!entry || entry.diff || entry.issue) return;
     setShared("files.scope", { file: entry.file, on: entry.on ?? null });
-    run("layout.select", { stack: "panel-body", child: "files" });
-    run("layout.show", { id: "panel" });
+    run("layout.select", { stack: "sidebar-body", child: "files" });
     run("files-plus.find_in_file");
   }
 

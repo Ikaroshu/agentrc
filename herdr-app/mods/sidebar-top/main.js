@@ -1,11 +1,13 @@
-// The sidebar's top row: the side panel's buttons, at the right beside the macOS window buttons, or
-// at the left in full screen, where those are gone. The panel opens in the sidebar under the spaces
-// card; panes name their own program, folder and branch in their headers.
+// The sidebar card's top row: buttons choosing what the card shows under it, the spaces or a panel
+// (Files, Graph, Issues; clicking the shown panel's button again goes back to the spaces). They sit at
+// the right beside the macOS window buttons (the layout puts those inside the card), or at the left in
+// full screen, where those are gone. Panes name their own program, folder and branch in their headers.
 import { View, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, run, theme, layout, setShared, window } from "herdr";
 
-// The side panel's views, each with a button here.
+const SPACES = { id: "spaces", label: "Spaces", icon: "mods/workspace-chrome/layers.svg" };
+// The panels the card can show instead of the spaces.
 const PANELS = [
   { id: "files", label: "Files", icon: "mods/files/file.svg" },
   { id: "graph", label: "Graph", icon: "mods/git-graph/icons/graph.svg" },
@@ -21,25 +23,27 @@ function find(node, id) {
   return null;
 }
 
+const show = (id) => run("layout.select", { stack: "sidebar-body", child: id });
+
 export default class SidebarTop extends View {
   init() {
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
   }
 
-  // The side panel is remembered per space: switching shows that space's choice
-  // (closed if it never had one), and opening or closing it records it. Arriving at a space's
-  // placeholder tab (`empty`: a click on the space, or its last tab closing) closes it instead,
-  // leaving only the placeholder's choices.
-  syncPanel(space, panel, body, shown, empty) {
-    if (!space || !panel) return;
-    const now = panel.hidden ? null : body?.active ?? null;
+  // The panel is remembered per space: switching shows that space's choice (the spaces if it never
+  // had one), and opening or closing it records it. Arriving at a space's placeholder tab (`empty`: a
+  // click on the space, or its last tab closing) shows the spaces instead, leaving only the
+  // placeholder's choices.
+  syncPanel(space, body, shown, empty) {
+    if (!space || !body) return;
+    const now = body.active === SPACES.id ? null : body.active ?? null;
     const arrived = shown !== this.shown;
     this.shown = shown;
     // A file viewer opened there goes too, unless it holds unsaved edits (file-view decides when it draws).
     if (arrived && empty && panes().some(p => p.tab === shown && p.mod === "file-view")) setShared("file-view.leave", shown);
     if (space.id === this.space && arrived && empty && now) {
       this.pending = { want: null, until: Date.now() + 1000 };
-      run("layout.hide", { id: "panel" });
+      show(SPACES.id);
       return;
     }
     if (space.id !== this.space) {
@@ -49,8 +53,7 @@ export default class SidebarTop extends View {
         const stored = this.panels[space.id] ?? null, want = !empty && PANELS.some(p => p.id === stored) ? stored : null;
         if (want !== now) {
           this.pending = { want, until: Date.now() + 1000 };
-          if (want) { run("layout.select", { stack: "panel-body", child: want }); run("layout.show", { id: "panel" }); }
-          else run("layout.hide", { id: "panel" });
+          show(want ?? SPACES.id);
           return;
         }
       }
@@ -69,20 +72,18 @@ export default class SidebarTop extends View {
     const t = theme();
     const space = spaces().find(p => p.active);
     const stop = (_e, cx) => cx.stop_propagation();
-    const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
+    const body = find(layout(), "sidebar-body");
     const shown = space?.tabs.find(c => c.active)?.id, empty = panes().some(p => p.tab === shown && p.mod === "space-empty");
-    this.syncPanel(space, panel, body, shown, empty);
+    this.syncPanel(space, body, shown, empty);
     const button = (id, tip, glyph, on, action) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(6)
-      .bg(on ? t.selected : t.canvas).text_color(on ? t.foreground : t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+      .when(on, s => s.bg(t.selected)).text_color(on ? t.foreground : t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .tooltip(tip).on_mouse_down("left", stop).on_click(action).child(glyph);
-    const panelButton = ({ id, label, icon }) => {
-      const on = panel && !panel.hidden && body?.active === id;
-      return button(`panel-${id}`, label, svg(icon).size(15), on, () => {
-        if (on) run("layout.hide", { id: "panel" });
-        else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
-      });
+    const viewButton = ({ id, label, icon }) => {
+      const on = body?.active === id;
+      return button(`view-${id}`, label, svg(icon).size(15), on, () => show(on ? SPACES.id : id));
     };
     const lights = window()?.platform === "macos" && !window()?.fullscreen;
-    return h_flex().size_full().px(4).gap(2).items_center().when(lights, el => el.justify_end()).children(PANELS.map(panelButton));
+    return h_flex().size_full().px(6).gap(2).items_center().border_b(1).border_color(t.border)
+      .when(lights, el => el.justify_end()).children([SPACES, ...PANELS].map(viewButton));
   }
 }

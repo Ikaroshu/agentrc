@@ -15,85 +15,63 @@
           "type": "column",
           "children": [
             {
-              "id": "sidebar-top",
-              "type": "block",
-              "content": {
-                "mod": "sidebar-top"
-              },
-              "size": {
-                "px": 36
-              },
-              "window_drag": true
-            },
-            {
-              "id": "sidebar-lists",
+              "id": "sidebar-card",
               "type": "column",
               "children": [
                 {
-                  "id": "spaces",
+                  "id": "sidebar-top",
                   "type": "block",
                   "content": {
-                    "mod": "spaces-card"
+                    "mod": "sidebar-top"
                   },
                   "size": {
-                    "weight": 1
+                    "px": 36
                   },
-                  "min": 90,
-                  "border": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "radius": 10
+                  "window_drag": true
                 },
                 {
-                  "id": "panel",
-                  "type": "column",
-                  "min": 160,
-                  "hidden": true,
+                  "id": "sidebar-body",
+                  "type": "stack",
+                  "active": "spaces",
                   "children": [
                     {
-                      "id": "panel-body",
-                      "type": "stack",
-                      "active": "files",
-                      "children": [
-                        {
-                          "id": "files",
-                          "type": "block",
-                          "content": {
-                            "mod": "files-plus"
-                          }
-                        },
-                        {
-                          "id": "graph",
-                          "type": "block",
-                          "content": {
-                            "mod": "git-graph"
-                          }
-                        },
-                        {
-                          "id": "issues",
-                          "type": "block",
-                          "content": {
-                            "mod": "issues"
-                          }
-                        }
-                      ]
+                      "id": "spaces",
+                      "type": "block",
+                      "content": {
+                        "mod": "spaces-card"
+                      }
+                    },
+                    {
+                      "id": "files",
+                      "type": "block",
+                      "content": {
+                        "mod": "files-plus"
+                      }
+                    },
+                    {
+                      "id": "graph",
+                      "type": "block",
+                      "content": {
+                        "mod": "git-graph"
+                      }
+                    },
+                    {
+                      "id": "issues",
+                      "type": "block",
+                      "content": {
+                        "mod": "issues"
+                      }
                     }
-                  ],
-                  "size": {
-                    "weight": 1
-                  }
+                  ]
                 }
               ],
-              "gap": 8
-            },
-            {
-              "id": "sidebar-bottom",
-              "type": "column",
-              "children": [],
-              "size": {
-                "px": 8
-              }
+              "background": "background",
+              "border": {
+                "width": 1,
+                "color": "border"
+              },
+              "radius": 10,
+              "resizable": false
             }
           ],
           "size": {
@@ -107,15 +85,6 @@
           "id": "work",
           "type": "column",
           "children": [
-            {
-              "id": "work-top",
-              "type": "column",
-              "children": [],
-              "size": {
-                "px": 8
-              },
-              "window_drag": true
-            },
             {
               "id": "main",
               "type": "block",
@@ -143,23 +112,12 @@
                   }
                 }
               }
-            },
-            {
-              "id": "work-bottom",
-              "type": "column",
-              "children": [],
-              "size": {
-                "px": 8
-              }
             }
           ],
           "resizable": false
         }
       ],
-      "padding": [
-        0,
-        8
-      ],
+      "padding": 8,
       "gap": 8
     }
   ],
@@ -173,7 +131,7 @@
     "file-view"
   ],
   "traffic_lights": [
-    12,
-    10
+    20,
+    19
   ]
 }
