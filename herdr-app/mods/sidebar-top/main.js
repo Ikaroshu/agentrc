@@ -23,6 +23,9 @@ function find(node, id) {
   return null;
 }
 
+// The theme's border color at 35% of its opacity (Herdr derives border with an alpha already, `#rrggbbaa`).
+const soft = (c) => c.length === 9 ? c.slice(0, 7) + Math.round(parseInt(c.slice(7), 16) * 0.35).toString(16).padStart(2, "0") : c + "59";
+
 const show = (id) => run("layout.select", { stack: "sidebar-body", child: id });
 
 export default class SidebarTop extends View {
@@ -83,7 +86,7 @@ export default class SidebarTop extends View {
       return button(`view-${id}`, label, svg(icon).size(15), on, () => show(on ? SPACES.id : id));
     };
     const lights = window()?.platform === "macos" && !window()?.fullscreen;
-    return h_flex().size_full().px(6).gap(2).items_center().border_b(1).border_color(t.border)
+    return h_flex().size_full().px(6).gap(2).items_center().border_b(1).border_color(soft(t.border))
       .when(lights, el => el.justify_end()).children([SPACES, ...PANELS].map(viewButton));
   }
 }
