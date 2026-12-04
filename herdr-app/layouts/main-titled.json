@@ -15,32 +15,57 @@
           "type": "column",
           "children": [
             {
-              "id": "sidebar-card",
+              "id": "sidebar-spaces",
               "type": "column",
               "children": [
                 {
-                  "id": "sidebar-top",
-                  "type": "block",
-                  "content": {
-                    "mod": "sidebar-top"
-                  },
+                  "id": "sidebar-lights",
+                  "type": "column",
+                  "children": [],
                   "size": {
                     "px": 36
                   },
                   "window_drag": true
                 },
                 {
-                  "id": "sidebar-body",
+                  "id": "spaces",
+                  "type": "block",
+                  "content": {
+                    "mod": "spaces-card"
+                  }
+                }
+              ],
+              "size": {
+                "weight": 1
+              },
+              "min": 120,
+              "background": "background",
+              "border": {
+                "width": 1,
+                "color": "border"
+              },
+              "radius": 10,
+              "resizable": false
+            },
+            {
+              "id": "sidebar-panel",
+              "type": "column",
+              "children": [
+                {
+                  "id": "panel-switch",
+                  "type": "block",
+                  "content": {
+                    "mod": "panel-switch"
+                  },
+                  "size": {
+                    "px": 36
+                  }
+                },
+                {
+                  "id": "panel-body",
                   "type": "stack",
-                  "active": "spaces",
+                  "active": "files",
                   "children": [
-                    {
-                      "id": "spaces",
-                      "type": "block",
-                      "content": {
-                        "mod": "spaces-card"
-                      }
-                    },
                     {
                       "id": "files",
                       "type": "block",
@@ -65,6 +90,10 @@
                   ]
                 }
               ],
+              "size": {
+                "weight": 1
+              },
+              "min": 160,
               "background": "background",
               "border": {
                 "width": 1,
@@ -79,7 +108,13 @@
           },
           "min": 280,
           "max": 480,
-          "resizable": false
+          "resizable": true,
+          "gap": 8,
+          "divider": {
+            "width": 1,
+            "color": "#00000000",
+            "hover": "accent"
+          }
         },
         {
           "id": "work",

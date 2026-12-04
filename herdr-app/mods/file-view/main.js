@@ -177,7 +177,7 @@ export default class FileView extends View {
     const entry = this.docs.get(this.view().active)?.entry;
     if (!entry || entry.diff || entry.issue) return;
     setShared("files.scope", { file: entry.file, on: entry.on ?? null });
-    run("layout.select", { stack: "sidebar-body", child: "files" });
+    run("layout.select", { stack: "panel-body", child: "files" });
     run("files-plus.find_in_file");
   }
 
@@ -215,7 +215,7 @@ export default class FileView extends View {
     setShared("file-view", { ...(shared("file-view") ?? {}), [props().tab]: view });
   }
 
-  // Closes this viewer and forgets its files, as closing its last tab does: sidebar-top asks (shared
+  // Closes this viewer and forgets its files, as closing its last tab does: panel-switch asks (shared
   // `file-view.leave`: the tab) when its tab, a space's placeholder, is shown again. A viewer with
   // unsaved edits stays.
   leave(cx) {

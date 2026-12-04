@@ -31,7 +31,7 @@ function find(node, id) {
 }
 
 // Whether the sidebar shows this panel (read only when the list is due a fetch).
-const showing = () => find(layout(), "sidebar-body")?.active === "issues";
+const showing = () => find(layout(), "panel-body")?.active === "issues";
 
 const issueId = (repo, number) => `issue:${repo}#${number}`;
 

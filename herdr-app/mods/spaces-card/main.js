@@ -6,10 +6,11 @@
 // Under each space, indented, its tabs and their agents' sub-agents.
 // Each space also keeps a hidden, settled placeholder tab (the space-empty mod), so closing its
 // last listed tab leaves the space open and empty instead of closing it.
+// Out of full screen on macOS, the layout's strip above the card leaves the window buttons room.
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, agents, terminals, focused, setAgentOrder, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, nextCommand } from "herdr";
+import { spaces, machines, panes, agents, terminals, focused, setAgentOrder, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, nextCommand, layout } from "herdr";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -514,7 +515,7 @@ export default class Spaces extends View {
         // A release with no press on a row (the + takes its press) is no click.
         if (from !== null && from !== i) run("space.move", { id: spaces()[from].id, index: i + 1 });
         else if (from === i) {
-          // Always its placeholder's choices, agents or not (sidebar-top closes the side panel there);
+          // Always its placeholder's choices, agents or not (panel-switch closes a file viewer there);
           // its tabs are the rows under it.
           const held = placeholders(panes()), ph = w.tabs?.find((c) => held.has(c.id));
           run("space.select", { id: w.id });
@@ -553,6 +554,13 @@ export default class Spaces extends View {
       .child(div().text_color(tone(t, w.status)).child(glyph(w.status)));
   }
 
+  // Herdr doesn't re-render mods when the window enters or leaves full screen, but this card resizes then.
+  fitLights() {
+    const find = (n) => n?.id === "sidebar-lights" ? n : (n?.children ?? []).map(find).find(Boolean);
+    const want = window()?.platform === "macos" && !window()?.fullscreen;
+    if (Boolean(find(layout())?.hidden) === want) run(want ? "layout.show" : "layout.hide", { id: "sidebar-lights" });
+  }
+
   render() {
     const t = theme();
     const collapsed = shared("sidebar.collapsed") === true;
@@ -572,7 +580,8 @@ export default class Spaces extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const ctx = { list, all: terminals(), ps: panes(), shown: focused()?.agent, now: Date.now() };
     this.track(list, ctx.now);
-    return v_flex().size_full().min_h(0).bg(t.background).text_size(13)
+    return v_flex().id("root").size_full().min_h(0).bg(t.background).text_size(13)
+      .on_size_change(() => this.fitLights())
       .child(v_flex().flex_1().min_h(0).px(8).pt(6).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(this.grouped(t, collapsed, ctx)));
