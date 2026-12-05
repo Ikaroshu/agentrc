@@ -1,10 +1,16 @@
-// Terminal title (what herdr shows on the tab) from the first user prompt,
-// so pi tabs carry a short task description like claude and codex do,
-// instead of pi's built-in "pi - folder". The title is set on the first input
-// because pi's built-in title logic overwrites anything set earlier at startup.
+// Terminal title (what herdr shows on the tab) as a short model-written summary
+// of the first user prompt, like claude and codex do, instead of pi's built-in
+// "pi - folder". The summary is requested on the first input because pi's
+// startup title logic overwrites anything set earlier; the built-in title stays
+// until the summary arrives a moment later.
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const MAX_LENGTH = 40;
+const MAX_SUMMARY_LENGTH = 60;
+const MAX_PROMPT_CHARS = 2000;
+
+const SUMMARY_INSTRUCTION =
+  "Write a short title of 3 to 6 words naming the task in the user message. " +
+  "Reply with only the title: no quotes, no punctuation at the end.";
 
 function textOf(content: unknown): string {
   if (typeof content === "string") return content;
@@ -17,13 +23,14 @@ function textOf(content: unknown): string {
   return "";
 }
 
-function shortTitle(text: string): string | null {
+function cleanTitle(text: string): string | null {
   const line = text
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line.length > 0);
   if (!line) return null;
-  return line.length > MAX_LENGTH ? `${line.slice(0, MAX_LENGTH - 1)}…` : line;
+  const title = line.replace(/^["'`]+|["'`]+$/g, "").replace(/[.]+$/, "");
+  return title.length > 0 ? title.slice(0, MAX_SUMMARY_LENGTH) : null;
 }
 
 export default function (pi: ExtensionAPI) {
@@ -42,11 +49,19 @@ export default function (pi: ExtensionAPI) {
     }
   });
 
-  pi.on("input", (event, ctx) => {
-    if (titled || ctx.mode !== "tui") return;
-    const title = shortTitle(firstUserText ?? event.text);
-    if (!title) return;
+  const setTitleFromTask = async (task: string, ctx: ExtensionContext) => {
+    if (titled || ctx.mode !== "tui" || !ctx.model) return;
     titled = true;
-    ctx.ui.setTitle(title);
+    const result = await ctx.modelRegistry.streamSimple(
+      ctx.model,
+      { messages: [{ role: "user", content: `${SUMMARY_INSTRUCTION}\n\n${task.slice(0, MAX_PROMPT_CHARS)}` }] },
+      { reasoning: "off" },
+    );
+    const title = cleanTitle(textOf((await result.result()).content));
+    if (title) ctx.ui.setTitle(title);
+  };
+
+  pi.on("input", (event, ctx) => {
+    void setTitleFromTask(firstUserText ?? event.text, ctx);
   });
 }
