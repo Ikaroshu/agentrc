@@ -39,7 +39,7 @@ for extension_file in "$REPO_DIR"/extensions/*.ts; do
 done
 
 for skill in "${SKILLS[@]}"; do
-  scp -q "$REPO_DIR/skills/$skill/SKILL.md" "$REMOTE:~/.pi/agent/skills/$skill/SKILL.md"
+  scp -rq "$REPO_DIR/skills/$skill" "$REMOTE:~/.pi/agent/skills/"
 done
 ssh "$REMOTE" 'cat ~/.pi/agent/settings.json 2>/dev/null || true' >"$REMOTE_SETTINGS_FILE"
 python3 "$ROOT_DIR/scripts/merge-pi-settings.py" "$REMOTE_SETTINGS_FILE" "$REPO_DIR/settings.json" \

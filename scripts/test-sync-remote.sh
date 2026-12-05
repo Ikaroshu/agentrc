@@ -135,12 +135,16 @@ if [ "$relative_destination" = "$destination" ]; then
   echo "Unexpected copy destination: $destination" >&2
   exit 1
 fi
-destination_directory="$SYNC_REMOTE_HOME/$(dirname "$relative_destination")"
+if [ "$1" = "-rq" ]; then
+  destination_directory="$SYNC_REMOTE_HOME/$relative_destination"
+else
+  destination_directory="$SYNC_REMOTE_HOME/$(dirname "$relative_destination")"
+fi
 if [ ! -d "$destination_directory" ]; then
   echo "Missing remote destination directory: $destination_directory" >&2
   exit 1
 fi
-cp "$source_path" "$SYNC_REMOTE_HOME/$relative_destination"
+cp -R "$source_path" "$SYNC_REMOTE_HOME/$relative_destination"
 EOF
 
 chmod +x "$BIN_DIR/ssh" "$BIN_DIR/scp"
@@ -194,6 +198,17 @@ check_regular_copy() {
   fi
 }
 
+check_skill_copies() {
+  local name="$1"
+  local source_dir="$2"
+  local target_dir="$3"
+  local source
+
+  while IFS= read -r source; do
+    check_regular_copy "$name" "$source" "$target_dir/${source#"$source_dir"/}"
+  done < <(find "$source_dir" -type f)
+}
+
 check_codex_sync() {
   local name="$1"
   local remote_home="$2"
@@ -207,10 +222,7 @@ check_codex_sync() {
   for source in "$ROOT_DIR"/codex/agents/*.toml; do
     check_regular_copy "$name" "$source" "$remote_home/.codex/agents/${source##*/}"
   done
-  for source in "$ROOT_DIR"/codex/skills/*/SKILL.md; do
-    skill="$(basename "$(dirname "$source")")"
-    check_regular_copy "$name" "$source" "$remote_home/.agents/skills/$skill/SKILL.md"
-  done
+  check_skill_copies "$name" "$ROOT_DIR/codex/skills" "$remote_home/.agents/skills"
 }
 
 check_claude_sync() {
@@ -227,10 +239,7 @@ check_claude_sync() {
   for source in "$ROOT_DIR"/claude/agents/*.md; do
     check_regular_copy "$name" "$source" "$remote_home/.claude/agents/${source##*/}"
   done
-  for source in "$ROOT_DIR"/claude/skills/*/SKILL.md; do
-    skill="$(basename "$(dirname "$source")")"
-    check_regular_copy "$name" "$source" "$remote_home/.claude/skills/$skill/SKILL.md"
-  done
+  check_skill_copies "$name" "$ROOT_DIR/claude/skills" "$remote_home/.claude/skills"
 }
 
 check_pi_sync() {
@@ -247,10 +256,7 @@ check_pi_sync() {
   for source in "$ROOT_DIR"/pi/extensions/*.ts; do
     check_regular_copy "$name" "$source" "$remote_home/.pi/agent/extensions/${source##*/}"
   done
-  for source in "$ROOT_DIR"/pi/skills/*/SKILL.md; do
-    skill="$(basename "$(dirname "$source")")"
-    check_regular_copy "$name" "$source" "$remote_home/.pi/agent/skills/$skill/SKILL.md"
-  done
+  check_skill_copies "$name" "$ROOT_DIR/pi/skills" "$remote_home/.pi/agent/skills"
 }
 
 check_preserved() {

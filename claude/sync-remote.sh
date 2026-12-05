@@ -39,7 +39,7 @@ for agent_file in "$REPO_DIR"/agents/*.md; do
 done
 
 for skill in "${SKILLS[@]}"; do
-  scp -q "$REPO_DIR/skills/$skill/SKILL.md" "$REMOTE:~/.claude/skills/$skill/SKILL.md"
+  scp -rq "$REPO_DIR/skills/$skill" "$REMOTE:~/.claude/skills/"
 done
 ssh "$REMOTE" 'cat ~/.claude/settings.json 2>/dev/null || true' >"$REMOTE_SETTINGS_FILE"
 python3 "$ROOT_DIR/scripts/merge-claude-settings.py" "$REMOTE_SETTINGS_FILE" "$REPO_DIR/settings.json" \

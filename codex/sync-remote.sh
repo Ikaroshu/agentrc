@@ -40,7 +40,7 @@ for role in "${ROLE_FILES[@]}"; do
 done
 
 for skill in "${SKILLS[@]}"; do
-  scp -q "$REPO_DIR/skills/$skill/SKILL.md" "$REMOTE:~/.agents/skills/$skill/SKILL.md"
+  scp -rq "$REPO_DIR/skills/$skill" "$REMOTE:~/.agents/skills/"
 done
 ssh "$REMOTE" 'cat ~/.codex/config.toml 2>/dev/null || true' >"$REMOTE_CONFIG_FILE"
 python3 "$ROOT_DIR/scripts/merge-codex-config.py" "$REMOTE_CONFIG_FILE" "$REPO_DIR/config.toml" \
