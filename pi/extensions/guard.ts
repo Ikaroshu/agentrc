@@ -1,14 +1,15 @@
 // Guard: screens bash calls with a cheap judge model and protects secrets,
-// files outside the project, and pi's own config. Read-only commands and
-// agentrc's pre-approved commands skip the judge via guard-fastpath.ts. The
-// judge rubric is adapted from pi-permission-classifier
-// (MIT, github.com/TacoTakumi/pi-permission-classifier).
+// files outside the project, and pi's own config apart from its memory
+// folder. Read-only commands and agentrc's pre-approved commands skip the
+// judge via guard-fastpath.ts. The judge rubric is adapted from
+// pi-permission-classifier (MIT, github.com/TacoTakumi/pi-permission-classifier).
 import { type ExtensionAPI, type ExtensionContext, isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { AGENTRC_CODE_PATHSPECS, AGENTRC_SCRIPTS, classifyCommand, commandWords } from "./guard-fastpath.ts";
+import { MEMORY_ROOT } from "./memory.ts";
 
 const JUDGE_PROVIDER = "anthropic";
 const JUDGE_MODEL = "claude-haiku-5-5";
@@ -211,6 +212,7 @@ export default function (pi: ExtensionAPI) {
     }
     if (isToolCallEventType("write", event) || isToolCallEventType("edit", event)) {
       const path = resolve(ctx.cwd, event.input.path);
+      if (isInside(path, MEMORY_ROOT) && !SECRET.test(path)) return undefined;
       if (isInside(path, PI_CONFIG_DIR)) return askUser(ctx, "Changing pi's own configuration", path);
       if (SECRET.test(path)) return askUser(ctx, "Changing a file that may hold secrets", path);
       if (!isInside(path, ctx.cwd) && !isInside(path, tmpdir()) && !isInside(path, "/tmp")) {

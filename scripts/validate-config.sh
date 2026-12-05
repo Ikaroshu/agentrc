@@ -264,7 +264,7 @@ if pi_settings != {
         "openai/gpt-6.1-terra",
         "anthropic/claude-opus-5-5",
     ],
-    "packages": ["npm:pi-web-search@1.7.0", "npm:pi-memory@0.4.2"],
+    "packages": ["npm:pi-web-search@1.7.0"],
     "skills": ["!~/.agents/skills/**"],
 }:
     raise SystemExit("pi/settings.json must contain only the portable model defaults, thinking display, enabled models, pinned packages, and the Codex skill exclusion")

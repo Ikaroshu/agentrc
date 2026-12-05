@@ -11,8 +11,7 @@
     "anthropic/claude-opus-5-5"
   ],
   "packages": [
-    "npm:pi-web-search@1.7.0",
-    "npm:pi-memory@0.4.2"
+    "npm:pi-web-search@1.7.0"
   ],
   "skills": [
     "!~/.agents/skills/**"
