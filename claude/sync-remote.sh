@@ -16,15 +16,21 @@ trap cleanup EXIT
 
 SKILLS=()
 REMOTE_DIRS="~/.claude/agents"
+LINKED_TARGETS="~/.claude/CLAUDE.md ~/.claude/statusline.sh"
+for agent_file in "$REPO_DIR"/agents/*.md; do
+  LINKED_TARGETS+=" ~/.claude/agents/${agent_file##*/}"
+done
 for skill_dir in "$REPO_DIR"/skills/*; do
   if [ -f "$skill_dir/SKILL.md" ]; then
     skill="${skill_dir##*/}"
     SKILLS+=("$skill")
     REMOTE_DIRS+=" ~/.claude/skills/$skill"
+    LINKED_TARGETS+=" ~/.claude/skills/$skill"
   fi
 done
 
-ssh "$REMOTE" "mkdir -p $REMOTE_DIRS"
+# Replace links left by a local ./install.sh, so copies never write into that machine's checkout.
+ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm \"\$target\"; fi; done && mkdir -p $REMOTE_DIRS"
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.claude/CLAUDE.md"
 scp -q "$REPO_DIR/statusline.sh" "$REMOTE:~/.claude/statusline.sh"

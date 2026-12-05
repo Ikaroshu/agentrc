@@ -66,16 +66,27 @@ if [ "$remote" != "test" ]; then
   exit 1
 fi
 
+remote_path() {
+  local relative_path="${1#\~/}"
+  if [ "$relative_path" = "$1" ]; then
+    echo "Unexpected remote path: $1" >&2
+    exit 1
+  fi
+  printf '%s\n' "$SYNC_REMOTE_HOME/$relative_path"
+}
+
 case "$command" in
-  'mkdir -p '*)
-    directories="${command#mkdir -p }"
-    for directory in $directories; do
-      relative_directory="${directory#\~/}"
-      if [ "$relative_directory" = "$directory" ]; then
-        echo "Unexpected remote directory: $directory" >&2
-        exit 1
+  'for target in '*'; do if [ -L "$target" ]; then rm "$target"; fi; done && mkdir -p '*)
+    targets="${command#for target in }"
+    targets="${targets%%; do *}"
+    for target in $targets; do
+      target_path="$(remote_path "$target")"
+      if [ -L "$target_path" ]; then
+        rm "$target_path"
       fi
-      mkdir -p "$SYNC_REMOTE_HOME/$relative_directory"
+    done
+    for directory in ${command##*&& mkdir -p }; do
+      mkdir -p "$(remote_path "$directory")"
     done
     ;;
   'cat ~/.codex/config.toml 2>/dev/null || true')
@@ -158,6 +169,18 @@ prepare_remote_home() {
   cp "$remote_home/.pi/agent/skills/unrelated/SKILL.md" "$remote_home/pi-skill-before"
   cp "$remote_home/.pi/agent/memory/MEMORY.md" "$remote_home/pi-memory-before"
   cp "$remote_home/.pi/agent/auth.json" "$remote_home/pi-auth-before"
+
+  # Links a local ./install.sh leaves behind, pointing into that machine's checkout.
+  mkdir -p "$remote_home/checkout/skill" "$remote_home/.codex" "$remote_home/.pi/agent/extensions"
+  printf 'checkout file\n' >"$remote_home/checkout/file"
+  printf 'checkout skill\n' >"$remote_home/checkout/skill/SKILL.md"
+  cp -R "$remote_home/checkout" "$remote_home/checkout-before"
+  ln -s "$remote_home/checkout/file" "$remote_home/.codex/AGENTS.md"
+  ln -s "$remote_home/checkout/skill" "$remote_home/.agents/skills/herdr"
+  ln -s "$remote_home/checkout/file" "$remote_home/.claude/statusline.sh"
+  ln -s "$remote_home/checkout/skill" "$remote_home/.claude/skills/herdr"
+  ln -s "$remote_home/checkout/file" "$remote_home/.pi/agent/extensions/memory.ts"
+  ln -s "$remote_home/checkout/skill" "$remote_home/.pi/agent/skills/herdr"
 }
 
 check_regular_copy() {
@@ -248,6 +271,10 @@ check_preserved() {
       exit 1
     fi
   done
+  if ! diff -r "$remote_home/checkout" "$remote_home/checkout-before" >/dev/null; then
+    echo "$name sync wrote through a link into the remote checkout" >&2
+    exit 1
+  fi
 }
 
 run_sync_test() {

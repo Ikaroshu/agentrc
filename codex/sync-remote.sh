@@ -21,15 +21,18 @@ done
 
 SKILLS=()
 REMOTE_DIRS="~/.codex/agents"
+LINKED_TARGETS="~/.codex/AGENTS.md"
 for skill_dir in "$REPO_DIR"/skills/*; do
   if [ -f "$skill_dir/SKILL.md" ]; then
     skill="${skill_dir##*/}"
     SKILLS+=("$skill")
     REMOTE_DIRS+=" ~/.agents/skills/$skill"
+    LINKED_TARGETS+=" ~/.agents/skills/$skill"
   fi
 done
 
-ssh "$REMOTE" "mkdir -p $REMOTE_DIRS"
+# Replace links left by a local ./install.sh, so copies never write into that machine's checkout.
+ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm \"\$target\"; fi; done && mkdir -p $REMOTE_DIRS"
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.codex/AGENTS.md"
 for role in "${ROLE_FILES[@]}"; do

@@ -16,15 +16,21 @@ trap cleanup EXIT
 
 SKILLS=()
 REMOTE_DIRS="~/.pi/agent/extensions"
+LINKED_TARGETS="~/.pi/agent/AGENTS.md ~/.pi/agent/web-search.json"
+for extension_file in "$REPO_DIR"/extensions/*.ts; do
+  LINKED_TARGETS+=" ~/.pi/agent/extensions/${extension_file##*/}"
+done
 for skill_dir in "$REPO_DIR"/skills/*; do
   if [ -f "$skill_dir/SKILL.md" ]; then
     skill="${skill_dir##*/}"
     SKILLS+=("$skill")
     REMOTE_DIRS+=" ~/.pi/agent/skills/$skill"
+    LINKED_TARGETS+=" ~/.pi/agent/skills/$skill"
   fi
 done
 
-ssh "$REMOTE" "mkdir -p $REMOTE_DIRS"
+# Replace links left by a local ./install.sh, so copies never write into that machine's checkout.
+ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm \"\$target\"; fi; done && mkdir -p $REMOTE_DIRS"
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.pi/agent/AGENTS.md"
 scp -q "$REPO_DIR/web-search.json" "$REMOTE:~/.pi/agent/web-search.json"
