@@ -3,7 +3,7 @@
 // grouped by machine, in `hc machine ls` order, when more than one is known. After a space's name, the repo
 // its first terminal is in now, only where unusual: branch, ahead/behind. Click to
 // show its placeholder's choices, right-click for its menu, drag to reorder; + at the row's right starts a new tab there.
-// Under each space, indented, its tabs and their agents' sub-agents.
+// Under each space, indented, its tabs, a tab of several panes as its panes joined by a bracket; under an agent, its sub-agents.
 // Each space also keeps a hidden, settled placeholder tab (the space-empty mod), so closing its
 // last listed tab leaves the space open and empty instead of closing it.
 // Out of full screen on macOS, the layout's strip above the card leaves the window buttons room.
@@ -49,11 +49,22 @@ function lead(tab, all) {
   return mine.find(p => p.program?.agent) ?? mine.find(p => p.focused) ?? mine[0];
 }
 
-function title(tab, l) {
-  const prog = l?.program?.name;
+// A terminal's own title when it says more than its program and folder do.
+function telling(l) {
   const live = clean(l?.title);
-  const telling = live && live !== prog && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
-  return (!tab.named || tab.name === prog) && telling ? live : tab.name;
+  return live && live !== l?.program?.name && live !== l?.terminal && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key ? live : null;
+}
+
+function title(tab, l) {
+  const live = telling(l);
+  return (!tab.named || tab.name === l?.program?.name) && live ? live : tab.name;
+}
+
+// A pane reads as the name someone gave it, else as its tab would with it as the lead.
+function paneName(p) {
+  if (p.name) return p.name;
+  if (!p.terminal) return clean(p.title) || p.mod;
+  return telling(p) || p.program?.name || clean(p.title) || "shell";
 }
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
@@ -295,9 +306,9 @@ export default class Spaces extends View {
     return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : t.dim + "00");
   }
 
-  // The fold chevron; folded, the count too, colored by the most urgent one.
-  fold(key, subs, t) {
-    const top = subs.map((s) => kidStatus(s.t, this.listed)).reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
+  // The fold chevron; folded, the count of rows it hides too, colored by the most urgent one.
+  fold(key, rows, t) {
+    const top = rows.map((r) => r.status).reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
     const open = !this.foldedTabs.has(key);
     return div()
       .id(`fold-${key}`)
@@ -317,37 +328,73 @@ export default class Spaces extends View {
         cx.notify();
       })
       .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none())
-      .when(!open, (el) => el.child(String(subs.length)));
+      .when(!open, (el) => el.child(String(rows.length)));
   }
 
   // A space's tabs, their icons lined up under the space's name, each followed by its agents'
-  // sub-agents. A tab reads as its name when someone named it, else as its agent's own title; an
-  // automatic number says nothing, so it reads as its program unless two would then read the same.
+  // sub-agents. A tab of several panes shows a row per pane instead, joined by a rounded bracket.
+  // A tab reads as its name when someone named it, else as its agent's own title; an automatic
+  // number says nothing, so it reads as its program unless two would then read the same.
   tabRows({ w, tree }, ctx, t) {
     const hidden = placeholders(ctx.ps);
     const tabs = (w.tabs ?? []).filter((c) => (!c.settled || c.active) && !hidden.has(c.id));
     const labels = new Map(tabs.map((c) => [c.id, title(c, lead(c, ctx.ps))]));
     const numbered = [...labels.values()].filter((l) => /^\d+$/.test(l)).length;
     const indent = tree ? 52 : 33;
+    const kids = (a) => this.tree(ctx.all, a.address).map((s) => ({ status: kidStatus(s.t, this.listed), s }));
     return tabs.flatMap((c) => {
-      const l = lead(c, ctx.ps), label = labels.get(c.id);
-      const name = /^\d+$/.test(label) && numbered < 2 ? l?.program?.name || label : label;
       const agents = ctx.list.filter((a) => a.tab === c.id);
-      const subs = agents.flatMap((a) => this.tree(ctx.all, a.address));
-      const row = this.tabRow(c, w, l, agents.find((a) => a.pane === l?.pane), name, subs, ctx.now, indent, t);
-      return this.foldedTabs.has(c.id) ? [row] : [row, ...subs.map((s) => this.subRow(t, s, ctx.shown, indent + 6))];
+      const mine = ctx.ps.filter((p) => p.tab === c.id);
+      if (mine.length < 2) {
+        const l = lead(c, ctx.ps), label = labels.get(c.id);
+        const name = /^\d+$/.test(label) && numbered < 2 ? l?.program?.name || label : label;
+        const agent = agents.find((a) => a.pane === l?.pane);
+        const subs = agents.flatMap(kids);
+        const row = this.tabRow(c, w, { l, agent, name, subs, fold: c.id, status: c.status }, null, ctx, indent, t);
+        return this.foldedTabs.has(c.id) ? [row] : [row, ...subs.map(({ s }) => this.subRow(t, s, ctx.shown, indent + 6))];
+      }
+      // Each row draws its piece of the bracket: the first curves in at the top, the last at the bottom.
+      const group = mine.flatMap((p) => {
+        const agent = agents.find((a) => a.pane === p.pane), subs = agent ? kids(agent) : [], fold = `pane-${p.pane}`;
+        const row = (rail) => this.tabRow(c, w, { l: p, agent, name: paneName(p), subs, fold, status: agent?.status, pane: p }, rail, ctx, indent, t);
+        return [row, ...(this.foldedTabs.has(fold) ? [] : subs.map(({ s }) => (rail) => this.subRow(t, s, ctx.shown, indent + 6, rail, indent - 16)))];
+      });
+      return group.map((draw, i) => draw(i === 0 ? "╭" : i === group.length - 1 ? "╰" : "│"));
     });
   }
 
-  // Click to show, double-click to rename, right-click for its menu; on hover, × closes it.
-  tabRow(c, w, l, agent, name, subs, now, indent, t) {
-    const on = c.active && w.active, hovered = this.hovered === c.id;
-    const pic = icon(l?.program, 16, t.muted) ?? svg("icons/shell.svg").size(16).flex_none().text_color(t.muted);
+  // Tree lines in front of a row: one column per level.
+  lines(lines, t) {
+    return lines.map((l) => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
+      .when(Boolean(l), (el) => el.border_l(1.5).border_color(t.input))
+      .when(l === "└" || l === "├", (el) => el.border_b(1.5).rounded_bl(6)));
+  }
+
+  // One row's piece of the bracket joining a tab's panes, the row's full height.
+  rail(kind, t) {
+    const line = (el) => el.border_l(1.5).border_color(t.input);
+    if (kind === "│") return line(div().self_stretch().w(7).flex_none());
+    const curve = kind === "╭"
+      ? line(div().flex_1().border_t(1.5).rounded_tl(6))
+      : line(div().flex_1().border_b(1.5).rounded_bl(6));
+    return v_flex().self_stretch().w(7).flex_none().children(kind === "╭" ? [div().flex_1(), curve] : [curve, div().flex_1()]);
+  }
+
+  // A tab's row, or with `pane` one of its several panes' rows, after its piece of the bracket.
+  // Click to show (a pane: and focus it), double-click to rename the tab, right-click for the tab's
+  // menu; on hover, × closes it. The shown tab's focused pane is the highlighted one.
+  tabRow(c, w, { l, agent, name, subs, fold, status, pane }, rail, ctx, indent, t) {
+    const shown = c.active && w.active, on = shown && (!pane || pane.focused), key = pane ? `pane-${pane.pane}` : c.id;
+    const hovered = this.hovered === key;
+    const pic = pane && !pane.terminal
+      ? svg("mods/workspace-chrome/file-text.svg").size(16).flex_none().text_color(t.muted)
+      : icon(l?.program, 16, t.muted) ?? svg("icons/shell.svg").size(16).flex_none().text_color(t.muted);
     const when = agent && this.changed[agent.address]?.at;
-    const quiet = !on && (!c.status || c.status === "idle");
+    const quiet = !shown && (!status || status === "idle");
+    const folder = pane?.cwd && pane.cwd !== ctx.here ? base(pane.cwd) : null;
     return h_flex()
-      .id(`tab-${c.id}`)
-      .pl(indent)
+      .id(`tab-${key}`)
+      .pl(rail ? indent - 16 : indent)
       .pr(8)
       .h(28)
       .flex_none()
@@ -358,32 +405,39 @@ export default class Spaces extends View {
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .on_hover((over, cx) => {
-        if (over) this.hovered = c.id;
-        else if (this.hovered === c.id) this.hovered = null;
+        if (over) this.hovered = key;
+        else if (this.hovered === key) this.hovered = null;
         cx.notify();
       })
       .on_mouse_down("left", (e) => { if (e.click_count === 2) run("tab.rename", { id: c.id }); })
-      .on_click(() => run("tab.select", { id: c.id }))
+      .on_click(() => {
+        run("tab.select", { id: c.id });
+        if (pane) run("pane.focus", { pane: pane.pane });
+      })
       .on_mouse_down("right", () => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: w.id } } }))
+      .when(Boolean(rail), (el) => el.child(this.rail(rail, t)))
       .child(pic)
-      .child(div().flex_1().min_w(0).truncate().text_color(quiet ? t.muted : t.foreground).child(name))
-      .when(subs.length > 0, (el) => el.child(this.fold(c.id, subs, t)))
-      .when(hovered, (el) => el.child(div().id(`tab-close-${c.id}`).flex_none().p(2).rounded(4).text_color(t.dim)
+      .child(h_flex().flex_1().min_w(0).gap(6).items_center()
+        .child(div().min_w(0).truncate().when(Boolean(folder), (el) => el.flex_shrink(0).max_w(150)).text_color(quiet ? t.muted : t.foreground).child(name))
+        .when(Boolean(folder), (el) => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(folder))))
+      .when(subs.length > 0, (el) => el.child(this.fold(fold, subs, t)))
+      .when(hovered, (el) => el.child(div().id(`tab-close-${key}`).flex_none().p(2).rounded(4).text_color(t.dim)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
+        .on_click((_e, cx) => { cx.stop_propagation(); run(pane ? "pane.close" : "tab.close", pane ? { pane: pane.pane } : { id: c.id }); })
         .child(svg("mods/pane/close.svg").size(12))))
-      .when(!hovered && Boolean(when), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
-      .when(Boolean(agent), (el) => el.child(this.status(t, { status: c.status })));
+      .when(!hovered && Boolean(when), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(ctx.now - when))))
+      .when(Boolean(agent), (el) => el.child(this.status(t, { status })));
   }
 
-  subRow(t, s, shown, indent) {
+  // Inside a tab's bracket, `rail` is its piece of it, drawn at `railAt`.
+  subRow(t, s, shown, indent, rail, railAt) {
     const k = s.t;
     const pic = icon(k.program, 14, t.foreground);
     const on = k.address === shown;
     return h_flex()
       .id(`sub-${k.address}`)
-      .pl(indent)
+      .pl(rail ? railAt : indent)
       .pr(8)
       .rounded(8)
       .h(26)
@@ -393,9 +447,8 @@ export default class Spaces extends View {
       .when(on, (el) => el.bg(t.raised))
       .hover((s) => s.bg(t.hover))
       .on_click(() => run("terminal.peek", { terminal: k.address }))
-      .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
-        .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
-        .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
+      .when(Boolean(rail), (el) => el.child(this.rail(rail, t).mr(indent - railAt - 7)))
+      .children(this.lines(s.lines, t))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
       .child(this.status(t, { status: kidStatus(k, this.listed) }));
@@ -431,7 +484,7 @@ export default class Spaces extends View {
   grouped(t, collapsed, ctx) {
     const rows = this.ordered();
     setAgentOrder(rows.flatMap((r) => ctx.list.filter((a) => a.space === r.w.id).map((a) => a.address)));
-    const draw = (r) => (collapsed ? [this.compact(r, t)] : [this.row(r, t), ...this.tabRows(r, ctx, t)]);
+    const draw = (r) => (collapsed ? [this.compact(r, t)] : [this.row(r, t), ...this.tabRows(r, { ...ctx, here: place(r.w, ctx.ps) }, t)]);
     const remote = [...new Set([...this.machines.map(m => m.name), ...rows.map(r => r.w.machine).filter(Boolean).sort()])];
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
