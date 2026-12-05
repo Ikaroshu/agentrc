@@ -30,8 +30,8 @@ function find(node, id) {
   return null;
 }
 
-// Whether the sidebar shows this panel (read only when the list is due a fetch).
-const showing = () => find(layout(), "panel-body")?.active === "issues";
+// Whether the panel card is unfolded on this panel (read only when the list is due a fetch).
+const showing = () => !find(layout(), "panel-body")?.hidden && find(layout(), "panel-body")?.active === "issues";
 
 const issueId = (repo, number) => `issue:${repo}#${number}`;
 

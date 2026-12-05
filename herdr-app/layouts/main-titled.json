@@ -38,62 +38,6 @@
               "size": {
                 "weight": 1
               },
-              "min": 120,
-              "background": "background",
-              "border": {
-                "width": 1,
-                "color": "border"
-              },
-              "radius": 10,
-              "resizable": false
-            },
-            {
-              "id": "sidebar-panel",
-              "type": "column",
-              "children": [
-                {
-                  "id": "panel-switch",
-                  "type": "block",
-                  "content": {
-                    "mod": "panel-switch"
-                  },
-                  "size": {
-                    "px": 36
-                  }
-                },
-                {
-                  "id": "panel-body",
-                  "type": "stack",
-                  "active": "files",
-                  "children": [
-                    {
-                      "id": "files",
-                      "type": "block",
-                      "content": {
-                        "mod": "files-plus"
-                      }
-                    },
-                    {
-                      "id": "graph",
-                      "type": "block",
-                      "content": {
-                        "mod": "git-graph"
-                      }
-                    },
-                    {
-                      "id": "issues",
-                      "type": "block",
-                      "content": {
-                        "mod": "issues"
-                      }
-                    }
-                  ]
-                }
-              ],
-              "size": {
-                "weight": 1
-              },
-              "min": 160,
               "background": "background",
               "border": {
                 "width": 1,
@@ -105,15 +49,6 @@
           ],
           "size": {
             "px": 280
-          },
-          "min": 280,
-          "max": 480,
-          "resizable": true,
-          "gap": 8,
-          "divider": {
-            "width": 1,
-            "color": "#00000000",
-            "hover": "accent"
           }
         },
         {
@@ -150,10 +85,65 @@
             }
           ],
           "resizable": false
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "children": [
+            {
+              "id": "panel-switch",
+              "type": "block",
+              "content": {
+                "mod": "panel-switch"
+              },
+              "size": {
+                "px": 36
+              }
+            },
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "active": "files",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files-plus"
+                  }
+                },
+                {
+                  "id": "graph",
+                  "type": "block",
+                  "content": {
+                    "mod": "git-graph"
+                  }
+                },
+                {
+                  "id": "issues",
+                  "type": "block",
+                  "content": {
+                    "mod": "issues"
+                  }
+                }
+              ]
+            }
+          ],
+          "size": {
+            "px": 320
+          },
+          "background": "background",
+          "border": {
+            "width": 1,
+            "color": "border"
+          },
+          "radius": 10,
+          "resizable": false
         }
       ],
       "padding": 8,
-      "gap": 8
+      "gap": 8,
+      "resizable": false
     }
   ],
   "background": "canvas",

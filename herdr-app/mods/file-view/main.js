@@ -172,12 +172,12 @@ export default class FileView extends View {
     });
   }
 
-  // Shows the Files panel with its search scoped to the shown file.
+  // Shows the Files panel, unfolding the panel card if it's folded, with its search scoped to the shown file.
   find() {
     const entry = this.docs.get(this.view().active)?.entry;
     if (!entry || entry.diff || entry.issue) return;
     setShared("files.scope", { file: entry.file, on: entry.on ?? null });
-    run("layout.select", { stack: "panel-body", child: "files" });
+    run("panel-switch.files");
     run("files-plus.find_in_file");
   }
 
