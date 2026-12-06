@@ -245,11 +245,15 @@ if settings != {
     "model": "opus",
     "effortLevel": "high",
     "attribution": {"commit": "", "pr": ""},
-    "env": {"CLAUDE_CODE_AUTO_CONNECT_IDE": "false", "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL": "1"},
+    "env": {
+        "ANTHROPIC_MODEL": "opus",
+        "CLAUDE_CODE_AUTO_CONNECT_IDE": "false",
+        "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL": "1",
+    },
     "permissions": {"allow": ["Bash(gh issue close:*)", "Bash(gh issue comment:*)"]},
     "statusLine": {"type": "command", "command": "bash ~/.claude/statusline.sh"},
 }:
-    raise SystemExit("claude/settings.json must contain only the portable model, effort, disabled attribution, IDE opt-out env, gh issue permissions, and status line")
+    raise SystemExit("claude/settings.json must contain only the portable model, effort, disabled attribution, model-pin and IDE opt-out env, gh issue permissions, and status line")
 
 pi_settings = json.loads((root / "pi/settings.json").read_text())
 if pi_settings != {
