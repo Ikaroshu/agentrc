@@ -12,13 +12,13 @@
 
 - Reproduce the problem and read the complete error before theorizing, and confirm the fix against that reproduction before claiming success.
 - Fix the shared root cause at its contract owner unless that would alter unrelated contracts.
-- Test one hypothesis at a time and revert failed experiments. After three falsified hypotheses, consult primary documentation or search instead of guessing.
+- Test one hypothesis at a time: state the result that would falsify it before running the test, and revert failed experiments. After three falsified hypotheses, list the assumptions they share and test the negation of each, then consult primary documentation, search, or a well-regarded project that solves the same problem instead of guessing.
 
 ## Communication
 
 - Default to English in conversation unless the user asks otherwise. Language requirements for a task or artifact apply only to that output.
-- Lead with the outcome or finding, then explain the cause in plain language before the technical detail.
-- Write for an intelligent reader unfamiliar with this system: define unfamiliar terms and say what the result means in practice.
+- Lead with the outcome or finding and its evidence, then explain the cause in plain language before the technical detail. Leave out an account of your own steps unless asked.
+- Write for an intelligent reader unfamiliar with this system: define unfamiliar terms at first use and say what the result means in practice. Write literally: no metaphor or slang where a plain word works, no inflated vocabulary, and no "not X but Y" framing that corrects a claim nobody made.
 - Use one name for one concept throughout, and name the actor or referent instead of an ambiguous "it" or "this".
 - Separate confirmed facts, inferences, and unknowns. When simplifying, keep uncertainty, conditions, and scope: "may have failed" must not become "failed."
 
