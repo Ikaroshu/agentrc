@@ -108,6 +108,8 @@ export default class Spaces extends View {
     this.machines = [];
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
     this.foldedTabs = new Set(); // tabs whose sub-agents are hidden
+    this.drag = null; // a tab row's press: { id, space, pane, y0, dy, moved, over }
+    this.snapUntil = 0; // right after a drop, blocks jump to their new places instead of sliding
     // Each agent's last state and when it changed (ms), kept across restarts; space-empty shows it too.
     this.changed = shared("agents.changed") ?? {};
     cx.timer.every(30000, (cx) => cx.notify());
@@ -322,6 +324,7 @@ export default class Spaces extends View {
       .text_color(open ? t.dim : (t[top] ?? t.dim))
       .cursor_pointer()
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => {
         cx.stop_propagation();
         open ? this.foldedTabs.add(key) : this.foldedTabs.delete(key);
@@ -333,6 +336,7 @@ export default class Spaces extends View {
 
   // A space's tabs, their icons lined up under the space's name, each followed by its agents'
   // sub-agents. A tab of several panes shows a row per pane instead, joined by a rounded bracket.
+  // Each tab's rows are one block; a dragged block follows the pointer and the others slide aside.
   // A tab reads as its name when someone named it, else as its agent's own title; an automatic
   // number says nothing, so it reads as its program unless two would then read the same.
   tabRows({ w, tree }, ctx, t) {
@@ -342,7 +346,7 @@ export default class Spaces extends View {
     const numbered = [...labels.values()].filter((l) => /^\d+$/.test(l)).length;
     const indent = tree ? 52 : 33;
     const kids = (a) => this.tree(ctx.all, a.address).map((s) => ({ status: kidStatus(s.t, this.listed), s }));
-    return tabs.flatMap((c) => {
+    const blocks = tabs.map((c) => {
       const agents = ctx.list.filter((a) => a.tab === c.id);
       const mine = ctx.ps.filter((p) => p.tab === c.id);
       if (mine.length < 2) {
@@ -351,16 +355,66 @@ export default class Spaces extends View {
         const agent = agents.find((a) => a.pane === l?.pane);
         const subs = agents.flatMap(kids);
         const row = this.tabRow(c, w, { l, agent, name, subs, fold: c.id, status: c.status }, null, ctx, indent, t);
-        return this.foldedTabs.has(c.id) ? [row] : [row, ...subs.map(({ s }) => this.subRow(t, s, ctx.shown, indent + 6))];
+        const shownSubs = this.foldedTabs.has(c.id) ? [] : subs;
+        return { c, h: 28 + 26 * shownSubs.length, rows: [row, ...shownSubs.map(({ s }) => this.subRow(t, s, ctx.shown, indent + 6))] };
       }
       // Each row draws its piece of the bracket: the first curves in at the top, the last at the bottom.
+      let h = 0;
       const group = mine.flatMap((p) => {
         const agent = agents.find((a) => a.pane === p.pane), subs = agent ? kids(agent) : [], fold = `pane-${p.pane}`;
         const row = (rail) => this.tabRow(c, w, { l: p, agent, name: paneName(p), subs, fold, status: agent?.status, pane: p }, rail, ctx, indent, t);
-        return [row, ...(this.foldedTabs.has(fold) ? [] : subs.map(({ s }) => (rail) => this.subRow(t, s, ctx.shown, indent + 6, rail, indent - 16)))];
+        const shownSubs = this.foldedTabs.has(fold) ? [] : subs;
+        h += 28 + 26 * shownSubs.length;
+        return [row, ...shownSubs.map(({ s }) => (rail) => this.subRow(t, s, ctx.shown, indent + 6, rail, indent - 16))];
       });
-      return group.map((draw, i) => draw(i === 0 ? "╭" : i === group.length - 1 ? "╰" : "│"));
+      return { c, h, rows: group.map((draw, i) => draw(i === 0 ? "╭" : i === group.length - 1 ? "╰" : "│")) };
     });
+    const shift = this.dragShifts(w, blocks);
+    const sliding = Date.now() > this.snapUntil;
+    return blocks.map(({ c, rows }) => {
+      const dragged = this.drag?.moved && this.drag.id === c.id;
+      return v_flex().id(`tab-block-${c.id}`).flex_none().relative().top(shift.get(c.id) ?? 0)
+        .when(dragged, (el) => el.rounded(8).bg(t.raised).shadow_md())
+        .when(!dragged && sliding, (el) => el.transition("top", { duration: 160, easing: "ease-out" }))
+        .children(rows);
+    });
+  }
+
+  // While a tab of `w` is dragged: each block's offset, the dragged one's following the pointer
+  // within its space's tabs, and in `this.drag.over` the tab whose place it would take.
+  dragShifts(w, blocks) {
+    const d = this.drag, from = blocks.findIndex((b) => b.c.id === d?.id);
+    const shift = new Map();
+    if (!d?.moved || d.space !== w.id || from < 0) return shift;
+    const tops = [];
+    blocks.reduce((y, b) => (tops.push(y), y + b.h), 0);
+    const end = tops.at(-1) + blocks.at(-1).h, h = blocks[from].h;
+    const dy = Math.max(-tops[from], Math.min(end - tops[from] - h, d.dy));
+    const middle = tops[from] + dy + h / 2;
+    const to = blocks.filter((b, k) => k !== from && tops[k] + b.h / 2 < middle).length;
+    d.over = to === from ? null : blocks[to].c.id;
+    blocks.forEach((b, k) => {
+      if (k === from) shift.set(b.c.id, dy);
+      else if (from < k && k <= to) shift.set(b.c.id, -h);
+      else if (to <= k && k < from) shift.set(b.c.id, h);
+    });
+    return shift;
+  }
+
+  // A release ends a tab row's press: no drag is a click on that row, a drag moves the tab.
+  drop(cx) {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    if (!d.moved) {
+      run("tab.select", { id: d.id });
+      if (d.pane) run("pane.focus", { pane: d.pane });
+    } else if (d.over) {
+      const tabs = spaces().find((s) => s.id === d.space)?.tabs ?? [];
+      run("tab.move", { id: d.id, index: tabs.findIndex((x) => x.id === d.over) + 1 });
+    }
+    this.snapUntil = Date.now() + 300;
+    cx.notify();
   }
 
   // Tree lines in front of a row: one column per level.
@@ -381,8 +435,9 @@ export default class Spaces extends View {
   }
 
   // A tab's row, or with `pane` one of its several panes' rows, after its piece of the bracket.
-  // Click to show (a pane: and focus it), double-click to rename the tab, right-click for the tab's
-  // menu; on hover, × closes it. The shown tab's focused pane is the highlighted one.
+  // Click to show (a pane: and focus it), double-click to rename the tab, drag up or down among
+  // its space's tabs to move it, right-click for the tab's menu; on hover, × closes it. The shown
+  // tab's focused pane is the highlighted one.
   tabRow(c, w, { l, agent, name, subs, fold, status, pane }, rail, ctx, indent, t) {
     const shown = c.active && w.active, on = shown && (!pane || pane.focused), key = pane ? `pane-${pane.pane}` : c.id;
     const hovered = this.hovered === key;
@@ -409,10 +464,9 @@ export default class Spaces extends View {
         else if (this.hovered === key) this.hovered = null;
         cx.notify();
       })
-      .on_mouse_down("left", (e) => { if (e.click_count === 2) run("tab.rename", { id: c.id }); })
-      .on_click(() => {
-        run("tab.select", { id: c.id });
-        if (pane) run("pane.focus", { pane: pane.pane });
+      .on_mouse_down("left", (e) => {
+        this.drag = { id: c.id, space: w.id, pane: pane?.pane, y0: e.position.y, dy: 0, moved: false, over: null };
+        if (e.click_count === 2) run("tab.rename", { id: c.id });
       })
       .on_mouse_down("right", () => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: w.id } } }))
       .when(Boolean(rail), (el) => el.child(this.rail(rail, t)))
@@ -635,6 +689,13 @@ export default class Spaces extends View {
     this.track(list, ctx.now);
     return v_flex().id("root").size_full().min_h(0).bg(t.background).text_size(13)
       .on_size_change(() => this.fitLights())
+      .on_window_mouse_move((e, cx) => {
+        if (!this.drag) return;
+        this.drag.dy = e.position.y - this.drag.y0;
+        if (Math.abs(this.drag.dy) > 3) this.drag.moved = true;
+        if (this.drag.moved) cx.notify();
+      })
+      .on_window_mouse_up("left", (_e, cx) => this.drop(cx))
       .child(v_flex().flex_1().min_h(0).px(8).pt(6).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(this.grouped(t, collapsed, ctx)));
