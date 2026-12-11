@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.codex/herdr-resume.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

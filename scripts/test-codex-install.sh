@@ -44,6 +44,7 @@ enabled = false
 memories = false
 EOF
 printf 'prefix_rule(pattern=["custom"], decision="allow")\n' >"$TEST_HOME/.codex/rules/custom.rules"
+printf '{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "machine-hook"}]}]}}\n' >"$TEST_HOME/.codex/hooks.json"
 printf 'unrelated role\n' >"$TEST_HOME/.codex/agents/unrelated.toml"
 printf 'unrelated skill\n' >"$TEST_HOME/.agents/skills/unrelated/SKILL.md"
 printf 'legacy claude state\n' >"$TEST_HOME/.claude/settings.json"
@@ -61,6 +62,16 @@ HOME="$TEST_HOME" "$ROOT_DIR/codex/install.sh" >/dev/null
 if [ -L "$TEST_HOME/.codex/config.toml" ] ||
    ! cmp -s "$TEST_HOME/config-expected.toml" "$TEST_HOME/.codex/config.toml"; then
   echo "Installed Codex config does not match the expected baseline merge" >&2
+  exit 1
+fi
+
+if [ "$(readlink "$TEST_HOME/.codex/herdr-resume.py")" != "$ROOT_DIR/codex/herdr-resume.py" ]; then
+  echo "Expected the Codex resume hook to link to the active regular source" >&2
+  exit 1
+fi
+
+if ! python3 -c 'import json, sys; hooks = json.load(open(sys.argv[1]))["hooks"]["SessionStart"]; assert len(hooks) == 2 and hooks[0]["hooks"][0]["command"] == "machine-hook"' "$TEST_HOME/.codex/hooks.json"; then
+  echo "Expected Codex hooks to keep the machine hook and add the resume hook once" >&2
   exit 1
 fi
 

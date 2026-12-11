@@ -55,6 +55,7 @@ expect_link() {
 
 expect_link "$TEST_HOME/.claude/CLAUDE.md" "$ROOT_DIR/claude/AGENTS.md"
 expect_link "$TEST_HOME/.claude/statusline.sh" "$ROOT_DIR/claude/statusline.sh"
+expect_link "$TEST_HOME/.claude/herdr-resume.py" "$ROOT_DIR/claude/herdr-resume.py"
 for source in "$ROOT_DIR"/claude/agents/*.md; do
   expect_link "$TEST_HOME/.claude/agents/${source##*/}" "$source"
 done

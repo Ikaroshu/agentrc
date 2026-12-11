@@ -66,6 +66,7 @@ echo
 
 link_path "$REPO_DIR/AGENTS.md" "$CLAUDE_TARGET_DIR/CLAUDE.md" "CLAUDE.md"
 link_path "$REPO_DIR/statusline.sh" "$CLAUDE_TARGET_DIR/statusline.sh" "statusline.sh"
+link_path "$REPO_DIR/herdr-resume.py" "$CLAUDE_TARGET_DIR/herdr-resume.py" "herdr-resume.py"
 for agent_file in "$REPO_DIR"/agents/*.md; do
   agent="${agent_file##*/}"
   link_path "$agent_file" "$CLAUDE_TARGET_DIR/agents/$agent" "agents/$agent"

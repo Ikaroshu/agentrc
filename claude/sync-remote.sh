@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 SKILLS=()
 REMOTE_DIRS="~/.claude/agents"
-LINKED_TARGETS="~/.claude/CLAUDE.md ~/.claude/statusline.sh"
+LINKED_TARGETS="~/.claude/CLAUDE.md ~/.claude/statusline.sh ~/.claude/herdr-resume.py"
 for agent_file in "$REPO_DIR"/agents/*.md; do
   LINKED_TARGETS+=" ~/.claude/agents/${agent_file##*/}"
 done
@@ -34,6 +34,7 @@ ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.claude/CLAUDE.md"
 scp -q "$REPO_DIR/statusline.sh" "$REMOTE:~/.claude/statusline.sh"
+scp -q "$REPO_DIR/herdr-resume.py" "$REMOTE:~/.claude/herdr-resume.py"
 for agent_file in "$REPO_DIR"/agents/*.md; do
   scp -q "$agent_file" "$REMOTE:~/.claude/agents/${agent_file##*/}"
 done

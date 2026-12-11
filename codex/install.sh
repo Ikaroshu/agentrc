@@ -75,6 +75,35 @@ install_config() {
   echo "MERGE config.toml"
 }
 
+install_hooks() {
+  local dst="$CODEX_TARGET_DIR/hooks.json"
+  local current
+  local merged
+
+  current="$(mktemp)"
+  merged="$(mktemp)"
+
+  if [ -e "$dst" ]; then
+    cp "$dst" "$current"
+  fi
+
+  python3 "$ROOT_DIR/scripts/merge-claude-settings.py" "$current" "$REPO_DIR/hooks.json" >"$merged"
+  rm "$current"
+
+  if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$merged" "$dst"; then
+    rm "$merged"
+    echo "  OK hooks.json"
+    return
+  fi
+
+  if [ -L "$dst" ]; then
+    rm "$dst"
+  fi
+
+  mv "$merged" "$dst"
+  echo "MERGE hooks.json"
+}
+
 link_path() {
   local src="$1"
   local dst="$2"
@@ -105,7 +134,9 @@ link_path "$REPO_DIR/AGENTS.md" "$CODEX_TARGET_DIR/AGENTS.md" "AGENTS.md"
 for role in "${ROLE_FILES[@]}"; do
   copy_file "agents/$role"
 done
+link_path "$REPO_DIR/herdr-resume.py" "$CODEX_TARGET_DIR/herdr-resume.py" "herdr-resume.py"
 install_config
+install_hooks
 
 echo
 echo "Installing Codex skills from $REPO_DIR/skills -> $SKILLS_TARGET_DIR"

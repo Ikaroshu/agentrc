@@ -8,9 +8,10 @@ REMOTE="${1:?Usage: $0 <ssh-host>}"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$REPO_DIR/.." && pwd)"
 REMOTE_CONFIG_FILE="$(mktemp)"
+REMOTE_HOOKS_FILE="$(mktemp)"
 
 cleanup() {
-  rm -f "$REMOTE_CONFIG_FILE"
+  rm -f "$REMOTE_CONFIG_FILE" "$REMOTE_HOOKS_FILE"
 }
 trap cleanup EXIT
 
@@ -21,7 +22,7 @@ done
 
 SKILLS=()
 REMOTE_DIRS="~/.codex/agents"
-LINKED_TARGETS="~/.codex/AGENTS.md"
+LINKED_TARGETS="~/.codex/AGENTS.md ~/.codex/herdr-resume.py"
 for skill_dir in "$REPO_DIR"/skills/*; do
   if [ -f "$skill_dir/SKILL.md" ]; then
     skill="${skill_dir##*/}"
@@ -35,6 +36,7 @@ done
 ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm \"\$target\"; fi; done && mkdir -p $REMOTE_DIRS"
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.codex/AGENTS.md"
+scp -q "$REPO_DIR/herdr-resume.py" "$REMOTE:~/.codex/herdr-resume.py"
 for role in "${ROLE_FILES[@]}"; do
   scp -q "$REPO_DIR/agents/$role" "$REMOTE:~/.codex/agents/$role"
 done
@@ -45,5 +47,8 @@ done
 ssh "$REMOTE" 'cat ~/.codex/config.toml 2>/dev/null || true' >"$REMOTE_CONFIG_FILE"
 python3 "$ROOT_DIR/scripts/merge-codex-config.py" "$REMOTE_CONFIG_FILE" "$REPO_DIR/config.toml" \
   | ssh "$REMOTE" 'cat > ~/.codex/config.toml'
+ssh "$REMOTE" 'cat ~/.codex/hooks.json 2>/dev/null || true' >"$REMOTE_HOOKS_FILE"
+python3 "$ROOT_DIR/scripts/merge-claude-settings.py" "$REMOTE_HOOKS_FILE" "$REPO_DIR/hooks.json" \
+  | ssh "$REMOTE" 'cat > ~/.codex/hooks.json'
 
 echo "Sync complete -> $REMOTE"

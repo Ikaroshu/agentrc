@@ -19,5 +19,18 @@
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline.sh"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/herdr-resume.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

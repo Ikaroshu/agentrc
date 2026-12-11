@@ -49,9 +49,12 @@ required_files=(
   AGENTS.md
   codex/AGENTS.md
   codex/config.toml
+  codex/hooks.json
+  codex/herdr-resume.py
   claude/AGENTS.md
   claude/settings.json
   claude/statusline.sh
+  claude/herdr-resume.py
   pi/AGENTS.md
   pi/settings.json
   pi/web-search.json
@@ -252,8 +255,13 @@ if settings != {
     },
     "permissions": {"allow": ["Bash(gh issue close:*)", "Bash(gh issue comment:*)"]},
     "statusLine": {"type": "command", "command": "bash ~/.claude/statusline.sh"},
+    "hooks": {
+        "SessionStart": [
+            {"hooks": [{"type": "command", "command": "python3 ~/.claude/herdr-resume.py", "timeout": 10}]}
+        ]
+    },
 }:
-    raise SystemExit("claude/settings.json must contain only the portable model, effort, disabled attribution, model-pin and IDE opt-out env, gh issue permissions, and status line")
+    raise SystemExit("claude/settings.json must contain only the portable model, effort, disabled attribution, model-pin and IDE opt-out env, gh issue permissions, status line, and herdr resume hook")
 
 pi_settings = json.loads((root / "pi/settings.json").read_text())
 if pi_settings != {
