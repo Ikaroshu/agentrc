@@ -20,16 +20,17 @@ def agent_process() -> tuple[int, str]:
         ppid, tty, command = subprocess.run(
             ["ps", "-o", "ppid=,tty=,comm=", "-p", str(pid)], capture_output=True, text=True, check=True
         ).stdout.split(None, 2)
-        # Codex runs hooks under an app-server child that has no terminal.
-        if os.path.basename(command.strip()) == "claude" and tty != "??":
+        if os.path.basename(command.strip()) == "claude":
             return pid, tty
         pid = int(ppid)
 
 
 event = json.load(sys.stdin)
 token = os.environ.get("OSC7577_TOKEN")
-if token and not event.get("agent_id"):
-    pid, tty = agent_process()
+pid, tty = agent_process()
+# Codex's shared app-server runs hooks for every Codex terminal but carries the token of the
+# terminal that started it, so only a session whose hooks run under its own terminal reports.
+if token and tty != "??" and not event.get("agent_id"):
     argv = ",".join(map(b64, ['claude', '--resume', event['session_id']]))
     body = f"pid={pid}:time={int(time.time())}:argv={argv}:cwd={b64(event['cwd'])}"
     mac = hashlib.sha256(f"{body}:{token}".encode()).hexdigest()
