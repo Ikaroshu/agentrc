@@ -26,8 +26,7 @@ A fix changes the repository. An exploration answers a question and changes no t
 Compare the result against the "done" criteria and return to work on any unmet criterion until it is met or only the user can resolve it.
 
 - A fix also runs the checks the repository already uses, in the worktree.
-- An exploration also goes to a fresh `general-purpose` subagent that gets only the request and the report, not your reasoning, and tries to falsify the report's central claims by rerunning the cited evidence. Drop or qualify claims that do not survive.
-- An exploration also goes to a second fresh `general-purpose` subagent, run in parallel, which reviews coverage. It first reads the request and the project, without the report, and lists the angles a competent investigator would cover. Then it reads the report and returns only material gaps: angles the request names, or angles whose result could change the report's main conclusion or recommendation. It omits refinements that could not change them. Investigate each material gap, then run a new coverage review, until a review finds none.
+- An exploration also goes to a fresh `general-purpose` subagent that gets the request and the report's path, not your reasoning. Before opening the report, it reads the request and the project and lists the angles a competent investigator would cover. Then it reads the report, tries to falsify its central claims by rerunning the cited evidence, and returns only material coverage gaps: angles the request names, or angles whose result could change the report's main conclusion or recommendation, not refinements that could not change them. Drop or qualify claims that do not survive, investigate each material gap, and send the revised report to a new reviewer until one finds no material gap.
 
 ## Report
 
