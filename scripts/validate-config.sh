@@ -314,20 +314,31 @@ if rg -n -i 'gpt-|spawn_agent|followup_task|fork_turns|\bagent_type=' "$ROOT_DIR
   exit 1
 fi
 
-SKILL_VALIDATOR="${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_validate.py"
-if [ ! -f "$SKILL_VALIDATOR" ]; then
-  echo "Skill validator is unavailable: $SKILL_VALIDATOR" >&2
-  exit 1
-fi
-for skill in "${skills[@]}"; do
-  "$PYTHON_YAML_BIN" "$SKILL_VALIDATOR" "$ROOT_DIR/codex/skills/$skill"
-done
-for skill in "${claude_skills[@]}"; do
-  "$PYTHON_YAML_BIN" "$SKILL_VALIDATOR" "$ROOT_DIR/claude/skills/$skill"
-done
-for skill in "${pi_skills[@]}"; do
-  "$PYTHON_YAML_BIN" "$SKILL_VALIDATOR" "$ROOT_DIR/pi/skills/$skill"
-done
+skill_dirs=()
+for skill in "${skills[@]}"; do skill_dirs+=("$ROOT_DIR/codex/skills/$skill"); done
+for skill in "${claude_skills[@]}"; do skill_dirs+=("$ROOT_DIR/claude/skills/$skill"); done
+for skill in "${pi_skills[@]}"; do skill_dirs+=("$ROOT_DIR/pi/skills/$skill"); done
+"$PYTHON_YAML_BIN" - "${skill_dirs[@]}" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+for skill_dir in map(Path, sys.argv[1:]):
+    label = f"{skill_dir.parent.parent.name}/skills/{skill_dir.name}"
+    match = re.match(r"^---\n(.*?)\n---\n", (skill_dir / "SKILL.md").read_text(), re.DOTALL)
+    if not match:
+        raise SystemExit(f"{label}: SKILL.md must start with YAML frontmatter")
+    skill = yaml.safe_load(match.group(1))
+    if not isinstance(skill, dict) or set(skill) != {"name", "description"}:
+        raise SystemExit(f"{label}: frontmatter must have exactly name and description")
+    if skill["name"] != skill_dir.name or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", skill["name"]):
+        raise SystemExit(f"{label}: name must be kebab-case and match the directory")
+    description = skill["description"]
+    if not isinstance(description, str) or not description.strip() or len(description) > 1024 or re.search("[<>]", description):
+        raise SystemExit(f"{label}: description must be non-empty text of at most 1024 characters without angle brackets")
+PY
 
 python3 -m py_compile "$ROOT_DIR/scripts/merge-codex-config.py" "$ROOT_DIR/scripts/test-merge-codex-config.py" \
   "$ROOT_DIR/scripts/merge-claude-settings.py" "$ROOT_DIR/scripts/test-merge-claude-settings.py" \
