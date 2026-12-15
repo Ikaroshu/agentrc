@@ -4,3 +4,7 @@ personality = "pragmatic"
 
 [desktop]
 mac-menu-bar-enabled = false
+
+# Run every session in its own process; never start or join the shared background app server.
+[features]
+daemon_auto_start = false

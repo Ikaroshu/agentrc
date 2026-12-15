@@ -207,8 +207,11 @@ if set(config) != {
     "model_reasoning_effort",
     "personality",
     "desktop",
+    "features",
 }:
     raise SystemExit("codex/config.toml must contain only portable behavior and UI settings")
+if config["features"] != {"daemon_auto_start": False}:
+    raise SystemExit("codex/config.toml features must only disable the background app server")
 
 if config["model"] != "gpt-6.3-astra" or config["model_reasoning_effort"] != "high":
     raise SystemExit("expected Astra with high reasoning as the portable default")

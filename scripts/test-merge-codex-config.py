@@ -148,6 +148,7 @@ desktop.appearanceDarkChromeTheme.accent = "#ffffff"
         installed = tomllib.loads(run_merge(directory, machine_text, baseline))
         expected["desktop"]["appearanceDarkChromeTheme"]["accent"] = "#1f6feb"
         expected["tui"] = tomllib.loads(machine_text)["tui"]
+        expected.setdefault("features", {})["daemon_auto_start"] = False
         assert installed["tui"] == expected["tui"], "Deployment must preserve machine-local TUI preferences"
         assert "tui" not in tomllib.loads(run_merge(directory, "", baseline))
         assert installed == expected
