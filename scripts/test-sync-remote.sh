@@ -11,7 +11,6 @@ CLAUDE_BASELINE="$TEST_DIR/claude-baseline.json"
 CLAUDE_EXPECTED="$TEST_DIR/claude-expected.json"
 PI_BASELINE="$TEST_DIR/pi-baseline.json"
 PI_EXPECTED="$TEST_DIR/pi-expected.json"
-HOOKS_EXPECTED="$TEST_DIR/hooks-expected.json"
 
 cleanup() {
   rm -rf "$TEST_DIR"
@@ -44,8 +43,6 @@ cat >"$CLAUDE_BASELINE" <<'EOF'
 EOF
 python3 "$ROOT_DIR/scripts/merge-claude-settings.py" \
   "$CLAUDE_BASELINE" "$ROOT_DIR/claude/settings.json" >"$CLAUDE_EXPECTED"
-python3 "$ROOT_DIR/scripts/merge-claude-settings.py" \
-  /dev/null "$ROOT_DIR/codex/hooks.json" >"$HOOKS_EXPECTED"
 
 cat >"$PI_BASELINE" <<'EOF'
 {
@@ -100,15 +97,6 @@ case "$command" in
   'cat > ~/.codex/config.toml')
     mkdir -p "$SYNC_REMOTE_HOME/.codex"
     cat >"$SYNC_REMOTE_HOME/.codex/config.toml"
-    ;;
-  'cat ~/.codex/hooks.json 2>/dev/null || true')
-    if [ -f "$SYNC_REMOTE_HOME/.codex/hooks.json" ]; then
-      cat "$SYNC_REMOTE_HOME/.codex/hooks.json"
-    fi
-    ;;
-  'cat > ~/.codex/hooks.json')
-    mkdir -p "$SYNC_REMOTE_HOME/.codex"
-    cat >"$SYNC_REMOTE_HOME/.codex/hooks.json"
     ;;
   'cat ~/.claude/settings.json 2>/dev/null || true')
     if [ -f "$SYNC_REMOTE_HOME/.claude/settings.json" ]; then
@@ -231,11 +219,6 @@ check_codex_sync() {
     exit 1
   fi
   check_regular_copy "$name" "$ROOT_DIR/codex/AGENTS.md" "$remote_home/.codex/AGENTS.md"
-  check_regular_copy "$name" "$ROOT_DIR/codex/herdr-resume.py" "$remote_home/.codex/herdr-resume.py"
-  if ! cmp -s "$HOOKS_EXPECTED" "$remote_home/.codex/hooks.json"; then
-    echo "$name sync did not merge Codex hooks" >&2
-    exit 1
-  fi
   for source in "$ROOT_DIR"/codex/agents/*.toml; do
     check_regular_copy "$name" "$source" "$remote_home/.codex/agents/${source##*/}"
   done

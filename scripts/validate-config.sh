@@ -49,8 +49,6 @@ required_files=(
   AGENTS.md
   codex/AGENTS.md
   codex/config.toml
-  codex/hooks.json
-  codex/herdr-resume.py
   claude/AGENTS.md
   claude/settings.json
   claude/statusline.sh
