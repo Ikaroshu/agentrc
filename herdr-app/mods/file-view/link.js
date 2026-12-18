@@ -1,10 +1,10 @@
 // Cmd-clicked file paths in terminals open in the clicked tab's file viewer, at the clicked
 // line when the path has one (`src/a.rs:42:5`, `#L42`). Paths on another machine open from there.
-// Pictures, documents, media, archives and folders pass to the system's opener.
+// Web pages, pictures Herdr can't draw, documents, media, archives and folders pass to the system's opener.
 import { panes, spaces, shared, setShared, run, exec } from "herdr";
 
 const VIEW = "file-view";
-const SYSTEM = /\.(png|jpe?g|gif|webp|heic|bmp|ico|icns|tiff?|svg|pdf|docx?|xlsx?|pptx?|key|numbers|pages|mp[34]|m4a|mov|wav|zip|gz|tgz|xz|dmg|pkg|app)$/i;
+const SYSTEM = /\.(html?|heic|ico|icns|tiff?|pdf|docx?|xlsx?|pptx?|key|numbers|pages|mp[34]|m4a|mov|wav|zip|gz|tgz|xz|dmg|pkg|app)$/i;
 
 // The clicked text without its `:line:col`, range or `#L` anchor, for paths Herdr couldn't resolve.
 const bare = (raw) => raw.replace(/^file:\/\//, "").replace(/(#L\d.*|:\d+(-\d+)?(:\d+)?)$/, "");

@@ -8,13 +8,19 @@
 // them without touching the file. Preview/Source (Markdown) shows while the pointer is at the
 // content's top right corner. Issues the Issues panel opened show their body and comments, and
 // take a comment, Close or Reopen (closing or reopening posts the box's text as a comment too).
-import { View, div, svg } from "gpui-kit";
+// Pictures show fitted to the pane from a copy under the app home, where image() reads from.
+import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, TextView, Scrollbar, v_virtual_list, TextareaState, Textarea } from "gpui-base";
 import { props, shared, setShared, panes, run, exec, readTextFile, writeTextFile, watchFolder, theme, settings, nextCommand, notify, openOverlay, appHome } from "herdr";
 import Prism from "./prism.js";
 
 const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", toml: "yaml", jsonc: "json", svelte: "html", vue: "html" };
 const MARKDOWN = new Set(["md", "markdown", "mdx"]);
+const PICTURE = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"]);
+const PICTURES = "data/file-view";
+// Copies the file (from its machine when `$2` names one) to `$4` and prints its pixel size when sips can read it.
+const COPY = 'mkdir -p "$1" && { if [ -n "$2" ]; then hc exec --on "$2" cat "$3" > "$4"; else cp "$3" "$4"; fi; } || exit 1; '
+  + 'sips -g pixelWidth -g pixelHeight "$4" 2>/dev/null; exit 0';
 const DIFF_LINES = 10000;
 // A hunk longer than this is colored a row at a time as rows come into view: Prism in Herdr's engine
 // takes about 80ms per 1000 lines of JavaScript, too long for one frame.
@@ -82,6 +88,7 @@ const nameOf = (file) => file.slice(file.lastIndexOf("/") + 1);
 const extOf = (file) => nameOf(file).includes(".") ? nameOf(file).split(".").pop().toLowerCase() : "txt";
 const entryId = (e) => e.diff ? `${e.diff.commit ?? "working"}:${e.file}` : e.file;
 const working = (e) => !e.issue && (!e.diff || e.diff.commit === null);
+const isPicture = (e) => !e.issue && !e.diff && PICTURE.has(extOf(e.file));
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso) => { const d = new Date(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
 const ISSUE_FIELDS = "number,title,state,stateReason,author,createdAt,body,comments,url";
@@ -145,7 +152,7 @@ function paint(diff, row) {
 
 export default class FileView extends View {
   init(_props, cx) {
-    this.docs = new Map(); this.watching = new Set();
+    this.docs = new Map(); this.watching = new Set(); this.copies = 0;
     cx.timer.every(10000, cx => { for (const doc of this.docs.values()) if (doc.entry.diff && working(doc.entry)) this.load(doc, cx); });
     // Every viewer gets the command; only the focused one acts.
     cx.spawn(async cx => {
@@ -272,6 +279,7 @@ export default class FileView extends View {
           doc.rows = lines ? { ...diffRows(lines), grammar: Prism.languages[PRISM[extOf(doc.entry.file)]] } : null;
           return;
         }
+        if (isPicture(doc.entry)) { await this.copyPicture(doc); return; }
         const text = await readTextFile(doc.entry.file, { on: doc.entry.on });
         // Not over unsaved edits, and not when nothing changed (after a save): refilling moves the cursor.
         if (this.docs.get(doc.id) !== doc || doc.dirty || (doc.code && text === doc.saved)) return;
@@ -281,6 +289,29 @@ export default class FileView extends View {
       } catch { if (this.docs.get(doc.id) === doc) { doc.error = `Cannot show this ${doc.entry.diff ? "diff" : "file"} (binary, too large, or unreadable)`; doc.loaded = true; } }
       finally { cx.notify(); }
     });
+  }
+
+  // Copies a picture to a new name each time, since image() caches by path, and removes the copy it replaces.
+  async copyPicture(doc) {
+    const { file, on } = doc.entry, name = `${PICTURES}/${String(props().tab).replace(/\W/g, "-")}-${++this.copies}.${extOf(file)}`;
+    const r = await exec("sh", ["-c", COPY, "copy", `${appHome()}/${PICTURES}`, on ?? "", file, `${appHome()}/${name}`]);
+    const current = this.docs.get(doc.id) === doc;
+    if (r.code !== 0 || !current) exec("rm", ["-f", `${appHome()}/${name}`]);
+    else {
+      this.dropPicture(doc);
+      const size = /pixelWidth: (\d+)\s+pixelHeight: (\d+)/.exec(r.stdout);
+      doc.picture = { path: name, width: size ? +size[1] : null, height: size ? +size[2] : null };
+    }
+    if (current) { doc.error = r.code === 0 ? null : "This file is no longer available"; doc.loaded = true; }
+  }
+
+  dropPicture(doc) {
+    if (doc.picture) exec("rm", ["-f", `${appHome()}/${doc.picture.path}`]);
+  }
+
+  async close() {
+    const copies = [...this.docs.values()].filter(d => d.picture).map(d => `${appHome()}/${d.picture.path}`);
+    if (copies.length) await exec("rm", ["-f", ...copies]);
   }
 
   fill(doc, text) {
@@ -321,11 +352,11 @@ export default class FileView extends View {
   // whose content can change.
   sync(files, cx) {
     const open = new Set(files.map(entryId));
-    for (const [id, doc] of this.docs) if (!open.has(id)) { doc.code?.release(); doc.box?.release(); this.docs.delete(id); }
+    for (const [id, doc] of this.docs) if (!open.has(id)) { this.dropPicture(doc); doc.code?.release(); doc.box?.release(); this.docs.delete(id); }
     for (const entry of files) {
       const id = entryId(entry);
       if (this.docs.has(id)) continue;
-      const doc = { id, entry, loaded: false, error: null, text: null, saved: null, code: null, rows: null, source: false, dirty: false, force: false, truncated: false };
+      const doc = { id, entry, loaded: false, error: null, text: null, saved: null, code: null, rows: null, picture: null, source: false, dirty: false, force: false, truncated: false };
       this.docs.set(id, doc);
       this.load(doc, cx);
     }
@@ -444,6 +475,8 @@ export default class FileView extends View {
       : !doc.loaded ? div().p(12).text_color(t.dim).child("Loading…")
       : entry.issue ? this.issueBody(doc, t)
       : entry.diff ? this.diffBody(doc, t)
+      : isPicture(entry) ? div().flex_1().min_h(0).p(16).flex().items_center().justify_center()
+        .child(image(doc.picture.path).size_full().when(Boolean(doc.picture.width), e => e.max_w(doc.picture.width).max_h(doc.picture.height)))
       : markdown && !doc.source ? div().flex_1().min_h(0).px(20).py(12).child(TextView.markdown(`md-${doc.id}`, doc.text).size_full().scrollable(true).selectable(true))
       : Editor.new(doc.code).flex_1().min_h(0);
     return v_flex().id("file-view").key_context("FileView").on_action("file_view_find", () => this.find()).size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
