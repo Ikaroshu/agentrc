@@ -1,11 +1,25 @@
 ---
 name: issue
-description: Assesses a GitHub issue and, when asked to work on it, carries the fix through closure. Use for explicit invocation, triage, or a request to work on an issue, not a background mention of one.
+description: Writes a GitHub issue, or assesses one and, when asked to work on it, carries the fix through closure. Use for explicit invocation, triage, or a request to create or work on an issue, not a background mention of one.
 ---
 
 # Issue Workflow
 
 Invoking this skill without asking for a fix, or asking only for triage or investigation, is assessment only: end with an advisory recommendation, and do not write a spec, change the repository, or administer the issue. A request to work on, fix, or resolve the issue, or approval after triage, means owning it through the development workflow, any recovery or reruns, verification, and closure.
+
+In a solo run, the `solo` skill's limits on merging, commenting, and closing replace this skill's.
+
+## Create
+
+An issue gives whoever resolves it the problem and the evidence, and leaves the approach to them. Title it with the problem or the question, not a change to make. Include what applies:
+
+- what was observed, with evidence and how to reproduce it;
+- why it matters, and to whom;
+- what has been checked or tried, with the results, and what is still unknown;
+- constraints that come from a real requirement, and known dependencies;
+- what outcome would count as resolved, stated as observable behavior or as the question answered.
+
+Leave out proposed solutions, designs, implementation steps, study plans, task checklists, and which workflow or skill to use. If the user has already decided on an approach, record it as their decision.
 
 ## Assess
 

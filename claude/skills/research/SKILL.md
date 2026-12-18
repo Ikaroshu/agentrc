@@ -1,14 +1,34 @@
 ---
 name: research
-description: Run a research study with the user in discussed rounds, tracked on the study's board.md, delegating well-defined execution to Codex. Use only when the user invokes /research or asks to start, continue, or close a research study; not for incidental questions or investigation.
+description: Run a research study with the user in discussed rounds, tracked on the study's single HTML page, delegating well-defined execution to Codex. Use only when the user invokes /research or asks to start, continue, or close a research study; not for /solo runs, even on research, or for incidental questions or investigation.
 ---
 
 # Research
 
 A study answers one research question through rounds. Claude and the user do the research together:
 Claude proposes, runs, and interprets each round; the user decides the next round after discussing
-the last one's results. Codex is the execution tool for well-defined work. The study's `board.md` is
-its tracked state: the user reads it to stay informed, and any session resumes from it.
+the last one's results. Codex is the execution tool for well-defined work.
+
+## Study files
+
+- **`study.html` is the user's page,** and the only file they need to open. It shows where the study
+  stands while it runs and becomes the final report at the same path.
+- **`log.md` is the agents' record,** from which any session resumes: scope and constraints, branch,
+  standing instructions, spend approved and used, each claim with its level, status, and evidence,
+  tests counted, open angles, the user's decisions with their reasons, and what the study is waiting on.
+- **`rounds/NN_<name>/notes.md`** holds one round's plan, commands, results, and changes of plan.
+
+Start `study.html` from the [template](study-template.html), open it in the user's browser once, and
+from then on only edit it: it reloads when the user returns to its tab.
+
+- Rewrite the page at each change instead of appending to it. While the study runs, keep it to one or
+  two screens, about 400 words: the answer so far, the decision needed, the last round's key result as
+  a chart or small table, the claims with a verdict each, and one line per round.
+- Write it for someone who has not read the notes. Name things by what they are, never by a claim,
+  variant, or round code such as "C7" or "A5". Give only the numbers the conclusion needs, with the
+  size of difference that chance alone produces. Approvals, test counts, and file paths go in `log.md`.
+- Keep the page self-contained, with charts as inline SVG or CSS and images embedded. Add a control
+  only when it lets the user compare cases they care about.
 
 ## Repository requirements
 
@@ -24,7 +44,7 @@ removal.
 
 - **User:** decides the question, what each round investigates and spends, and when the study ends.
 - **Claude:** owns the research thinking — framing claims, designing rounds, interpreting evidence,
-  keeping the board — and the discussion. Claude does exploratory and judgment-heavy work itself:
+  keeping the page and log — and the discussion. Claude does exploratory and judgment-heavy work itself:
   reading data, quick probes, and analysis.
 - **Codex:** executes well-defined tasks that Claude specifies (see [Delegate to Codex](#delegate-to-codex)).
   Codex does not choose what the study tests or interpret its results.
@@ -40,8 +60,7 @@ Claude subagents are for well-defined, separable searches only, never the study'
 2. Create the branch `research/<name>` and its worktree under `<project-root>/.worktrees/`, based
    on `origin/main` unless the user names another base, following the repository's worktree rules. Claude and Codex share this one worktree with disjoint file ownership;
    incompatible variants live side by side under different names, flags, or modules.
-3. Create the study workspace, with `board.md` from the [board template](board-template.md) and an
-   empty `rounds/`.
+3. Create the study workspace with `study.html`, `log.md`, and an empty `rounds/`.
 4. Plan round 1 and stop for the user's decision.
 
 ## Rounds
@@ -51,7 +70,7 @@ follow-ups as that question needs, but the user decides each round before it sta
 
 ### Plan a round
 
-Add the round to the board with status `proposed`:
+Write the plan in the round's `notes.md`:
 
 - the question, and why it is the most informative next step now;
 - the claims it tests and the level of each;
@@ -60,7 +79,7 @@ Add the round to the board with status `proposed`:
   change the study's direction;
 - the cost: expected time, compute, and paid runs with their estimated cost.
 
-Present the plan in conversation and stop. Discussion may change it. The user's go authorizes the
+Put the proposal on the page as the decision needed, present the plan in conversation, and stop. Discussion may change it. The user's go authorizes the
 round's plan and spend.
 
 ### Run a round
@@ -77,13 +96,12 @@ round's plan and spend.
 - Trust a result that meets its task's defined output. Recheck a number that decides a claim only
   when it is surprising or contradicts earlier evidence.
 - Before a one-time read of held-back data, run the read code on data already read and reproduce the
-  earlier results, then write on the board how the read will be interpreted.
-- Keep the board's status line current, including what the round is waiting on.
+  earlier results, then write in `notes.md` how the read will be interpreted.
+- Keep the page's status and `log.md` current, including what the round is waiting on.
 
 ### Report and discuss
 
-When the round finishes, update the board — the round's result, the claims, open angles, and spend —
-and report in conversation. Size the report to what happened; it opens a discussion. Keep to the
+When the round finishes, update `log.md`, rewrite the page, and report in conversation. Size the report to what happened; it opens a discussion. Keep to the
 numbers the decision needs and leave detail in the round files, cited by path. Cover:
 
 - **What we did,** including deviations from the plan.
@@ -96,10 +114,10 @@ numbers the decision needs and leave detail in the round files, cited by path. C
 - Any section the repository requires.
 
 Then stop. Discuss until the user decides the next round, a different direction, or to finish.
-Record the decision and its reason in the round's board entry before planning the next round.
+Record the decision and its reason in `log.md` before planning the next round.
 
 Never start a round on your own. The exception is a standing instruction the user gives explicitly,
-such as "keep sweeping the lookback while results stay clean": record it on the board with its
+such as "keep sweeping the lookback while results stay clean": record it in `log.md` with its
 limits, and stop at the first result outside them.
 
 ## Claims and evidence
@@ -109,7 +127,7 @@ limits, and stop at the first result outside them.
   system using that input performs better.
 - A result supports or refutes a claim only at the level it was measured. "Adding the input did not
   improve system X" refutes that claim, not "the input carries no information". Leave the unmeasured
-  levels open on the board instead of closing them by inference.
+  levels open instead of closing them by inference.
 - Choose measures, controls, and samples that fit the claim, and settle the evidence standard with
   the user when it decides a conclusion.
 - Distinguish robust evidence from exploratory or single-run evidence. Negative results are
@@ -159,14 +177,15 @@ normal development workflow.
 
 ## Resume a study
 
-Read the repository requirements, `board.md`, and the current round's `notes.md` and task reports;
-check the status of any Codex session or run the board says the round is waiting on; and continue
-from the board's status.
+Read the repository requirements, `log.md`, and the current round's `notes.md` and task reports;
+check the status of any Codex session or run the log says the round is waiting on; and continue
+from there.
 
 ## Finish a study
 
-When the user decides to finish, write `report.md` in the workspace: the question and the answer at
-each level studied; the claims and their final status; how the rounds changed the hypotheses; the
+When the user decides to finish, turn `study.html` into the final report. The first screen stays the
+answer, the recommendation, and the result that decides it. Below it, with supporting detail in
+collapsed sections, cover: the question and the answer at each level studied; the claims and their final status; how the rounds changed the hypotheses; the
 strongest positive and negative results; uncertainty and limitations, separating robust from
 exploratory evidence; and ranked recommendations. Identify the branch, list its code changes and
 which are worth keeping and why, and state the tests or reviews run and the validation still needed
@@ -178,7 +197,7 @@ committing what those steps require. Then stop: close the study only on an expli
 Treat an explicit request such as "close the study" as a request to assess retention and finish
 cleanup, not to start another round.
 
-Review `report.md`, branch-only commits, working changes, and untracked or ignored files for anything
+Review `study.html`, `log.md`, branch-only commits, working changes, and untracked or ignored files for anything
 worth retaining or merging. If worthwhile work still needs a retention or merge decision, tell the
 user exactly what, why it is useful, and your recommendation, and keep the worktree and branch until
 the user decides; closing alone does not authorize merging.
@@ -187,12 +206,12 @@ Otherwise, after checking that no Codex session, job, or pending consumer needs 
 study's Herdr Codex sessions (`hc kill`, `hc rm`) and remove the worktree and its local branch. The close
 request authorizes this cleanup, including discarding experimental commits assessed as not worth
 keeping, without another confirmation; it does not authorize remote branch or cloud deletion. Keep
-the board, round notes, task files, scripts, reports, compact results, and unique or expensive
+the page, log, round notes, task files, scripts, reports, compact results, and unique or expensive
 inputs; remove regenerable bulk under the repository's cleanup rules. Record the disposition in
-`report.md`, set the board's status to `closed`, and report retained paths with their purpose.
+`log.md`, mark the page closed, and report retained paths with their purpose.
 
 ## Constraints
 
 - Do not fabricate experiments, results, metrics, or success criteria.
-- The board is the current state; round folders are the history. Do not rewrite a past round's
+- The page and log are the current state; round folders are the history. Do not rewrite a past round's
   notes or reports; when later evidence disproves a recorded claim, add a dated, labeled correction.

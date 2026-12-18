@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[Study question]</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#16242d;--dim:#5a6b75;--rule:#dbe3e7;--main:#0b6b5e;--ask:#a8480f;--askbg:#fdf3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#12191d;--ink:#e4ebee;--dim:#9aabb4;--rule:#2c3a42;--main:#5cc4b3;--ask:#f0a070;--askbg:#2b1f17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:860px;margin:auto;padding:32px 24px 64px}
+a{color:var(--main)}
+.meta,.note{color:var(--dim);font-size:14px}
+h1{font-size:32px;line-height:1.2;letter-spacing:-.02em;margin:.3em 0 .5em;text-wrap:balance}
+h2{font-size:19px;margin:2em 0 .6em}
+.answer{font-size:19px;line-height:1.5}
+.ask{background:var(--askbg);border-left:4px solid var(--ask);padding:14px 18px;margin:24px 0;border-radius:0 6px 6px 0}
+.ask>b{color:var(--ask)}
+.ask ol{margin:.5em 0 0;padding-left:1.3em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px}
+.num{text-align:right;white-space:nowrap}
+.bar{width:38%}
+.bar i{display:block;height:10px;margin-top:6px;background:var(--main);border-radius:2px}
+.bar i.off{background:var(--dim)}
+.v{white-space:nowrap;font-size:13px;font-weight:650;width:8.5em}
+.yes{color:var(--main)}.no{color:var(--ask)}.open{color:var(--dim)}
+img,svg{max-width:100%;height:auto}
+details{border-top:1px solid var(--rule);padding:12px 0}
+summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<div class="meta">[Study name] · [round N planned, running, or finished YYYY-MM-DD; or finished] · [money spent of approved]</div>
+<h1>[The research question, in plain words]</h1>
+<p class="answer"><b>So far: [the answer in a few words].</b> [One or two sentences: why, and the main caveat.]</p>
+
+<div class="ask"><b>Your decision:</b> [the question; while a round runs, replace this box with what is running and what it will tell us]
+<ol><li><strong>[Option] (recommended).</strong> [What it would tell us, and its cost.]</li>
+<li><strong>[Option].</strong> [Same.]</li></ol></div>
+
+<h2>What the last round showed</h2>
+<p>[The finding in one or two sentences.]</p>
+<div class="scroll"><table><thead><tr><th>[Choice]</th><th colspan="2">[Measure that decides]</th><th class="num">[Second measure]</th></tr></thead><tbody>
+<tr><td>[Descriptive name]</td><td class="bar"><i style="width:60%"></i></td><td class="num">[value]</td><td class="num">[value]</td></tr>
+<tr><td>[Baseline]</td><td class="bar"><i class="off" style="width:80%"></i></td><td class="num">[value]</td><td class="num">[value]</td></tr>
+</tbody></table></div>
+<p class="note">[Sample, period, what the bars run from and to, and how large a difference chance alone produces.]</p>
+
+<h2>What we know</h2>
+<table><tbody>
+<tr><td class="v yes">Supported</td><td>[One claim in one sentence.]</td></tr>
+<tr><td class="v no">Not supported</td><td>[Claim.]</td></tr>
+<tr><td class="v open">Open</td><td>[Claim.]</td></tr>
+</tbody></table>
+
+<h2>How we got here</h2>
+<table><tbody>
+<tr><td class="v">Round 1</td><td>[What it asked, what it found, and what the user decided, in one line.]</td></tr>
+</tbody></table>
+
+<details><summary>Ideas not tested yet</summary><ul><li>[Idea.]</li></ul></details>
+</main>
+<script>
+// Show the latest version when the user returns to this tab.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) location.reload(); });
+</script>
+</body></html>
