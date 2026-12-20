@@ -26,18 +26,21 @@
 
 - Stage files by name so unrelated changes stay out, and commit in the repository's style. A commit request authorizes the checks and post-commit actions the repository requires.
 - When committing on `main`, also push to `origin`; if that would publish unrelated commits, disclose them and ask. Push other branches only when the user or repository workflow authorizes it.
-- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches in the Claude-coordinated, Codex-implemented workflow have no prefix.
+- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches built from a plan the user approved have no prefix.
 
 ## Development Workflow
 
-- Claude is the user's single point of contact and owns discussion, research, investigation, debugging, design, specs, status updates, commits, and merges. Codex implements and reviews spec-driven work through the `codex` skill.
+- Own the task with the user end to end: discussion, research, investigation, debugging, design, status, commits, and merges. Keep ambiguous work in the main conversation so the user follows the findings as they emerge, and give subagents only well-defined, separable work.
 - Before proposing a design, establish how the current behavior works and why, including costs the request takes for granted. Ask one consequential question at a time, and count no change or accepting a limitation among the options.
-- Claude may do trivial work directly, including small fixes, configuration changes, and Herdr mod tweaks: state the plan and get the user's approval first; a request that already states the exact change is that approval.
-- Work needs a spec when it changes a design or contract Codex would otherwise have to guess at. Unless the user asks otherwise, it follows **discuss -> spec -> worktree -> codex -> merge**, with user approval of the written spec before the handoff and of the merge after a clear Codex review. Non-code changes need only the checks relevant to them.
-- Keep specs uncommitted on `main` and implementation worktrees under `<project-root>/.worktrees/`.
-- When asked to resolve an issue, the task ends when GitHub shows it closed after the reported problem is fixed, not at merge; closing needs no separate approval.
+- Do small work directly, including small fixes and configuration changes: state the plan and get the user's approval first; a request that already states the exact change is that approval.
+- Work that changes a design or contract someone else would have to guess at follows **discuss -> plan -> build -> review -> merge** through the `build` skill, unless the user asks otherwise. The user approves the plan in chat, and the merge after a clear review. Add no other approval gates for authorized in-scope work, verification, or repairs. Non-code changes need only the checks relevant to them.
+- Open an approval request with the outcome in plain words, define every term the user has not used, recommend only when there is a real alternative, and end with the question. Put everything the decision needs in the message, never only in a file.
+- A merge request lists every follow-up the work still needs, such as a deployment, sync, backfill, or issue closure. Its approval covers them, and the task ends when they are finished, not at merge.
+- When asked to resolve an issue, the task ends when GitHub shows it closed after the reported problem is fixed; closing needs no separate approval.
+- When the user asks for a review, run it in a fresh `reviewer` subagent that gets the goal and the diff but not your reasoning, and report its findings with your own assessment.
+- Keep worktrees under `<project-root>/.worktrees/`.
 - Address active requirements and plausible material failures now; otherwise note the limitation and a concrete revisit condition. Never defer plausible security, data-loss, irreversible, or active-contract failures because the fix is large.
-- Use Claude subagents only for well-defined, separable research or searches; keep ambiguous investigation in the main conversation so the user follows the findings as they emerge.
+- Once settled checks pass, repeat or broaden them only for new changes, failures, unresolved concerns, or a required later-stage check.
 - For user-only `sudo` or privileged work, ask once and end the turn; use an unprivileged path only if it is equivalent.
 
 ## Verification

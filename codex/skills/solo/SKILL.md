@@ -1,13 +1,13 @@
 ---
 name: solo
-description: Carries a fix or an exploration from request to final report without pausing for the user's input, recording the decisions it makes on its own. Use only when the user invokes $solo or asks for an unattended run.
+description: Carries a fix or an exploration from request to final report without pausing for the user's input, recording the decisions it makes on its own. Use only when the user invokes this skill or asks for an unattended run.
 ---
 
 # Solo
 
 Invoking this skill authorizes the request's in-scope work without plan approval or design questions. Decide under uncertainty yourself and record each such decision with its reason for the final report. It does not authorize pushing, merging, anything irreversible, paid runs, or changes outside the repository and its worktrees.
 
-A solo run never loads the `research` skill, even when an issue or a repository file names it: that skill stops for the user's decision between rounds. The repository's own research requirements still apply, such as where studies live and how they are evaluated, except for any step that waits for the user.
+A solo run never loads the `build` or `research` skill, even when an issue or a repository file names one: they stop for the user's decisions. The repository's own research requirements still apply, such as where studies live and how they are evaluated, except for any step that waits for the user.
 
 ## Understand
 
@@ -17,7 +17,7 @@ A fix changes the repository. An exploration answers a question and changes no t
 
 ## Work
 
-- Do a fix in a worktree under `<project-root>/.worktrees/<name>` on branch `codex/<name>`, based on the current HEAD, and commit there. Set up what the repository's checks need. The main checkout's uncommitted changes are not in the worktree; say so in the report when they touch the same files.
+- Do a fix in a worktree under `<project-root>/.worktrees/<name>` on a branch with your harness prefix, such as `claude/<name>` or `codex/<name>`, based on the current HEAD, and commit there. Set up what the repository's checks need. The main checkout's uncommitted changes are not in the worktree; say so in the report when they touch the same files.
 - When the request turns on a design decision the user should own, finish the work that does not depend on it and report the options with a recommendation.
 - A solo run has no time or turn budget. Do not narrow the work or substitute a cheaper method because the run feels long. Fast approximations may screen ideas, but establish the conclusions the report rests on with the project's real method.
 - In an exploration that measures something:
@@ -31,7 +31,7 @@ A fix changes the repository. An exploration answers a question and changes no t
 
 Compare the result against the "done" criteria and return to work on any unmet criterion until it is met or only the user can resolve it.
 
-- A fix also runs the checks the repository already uses, in the worktree. When it changes a design or contract, a fresh subagent that gets the request and the diff, not your reasoning, reviews it; resolve what it finds.
+- A fix also runs the checks the repository already uses, in the worktree. When it changes a design or contract, a fresh `reviewer` subagent that gets the request and the diff, not your reasoning, reviews it; resolve what it finds.
 - A fix is done when it is ready to merge: committed in a clean worktree, up to date with current `main` by merging `main` into the branch, with the checks passing on that final commit and the repository's other pre-merge requirements met. List any follow-up that must wait for the merge.
 - An exploration also goes to a fresh subagent that gets the request and the report's path, not your reasoning. Before opening the report, it reads the request and the project and lists the angles a competent investigator would cover. Then it reads the report, tries to falsify its central claims by rerunning the cited evidence, and returns only material coverage gaps: angles the request names, or angles whose result could change the report's main conclusion or recommendation, not refinements that could not change them. Drop or qualify claims that do not survive, investigate each material gap, and send the revised report to a new reviewer until one finds no material gap.
 

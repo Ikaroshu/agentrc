@@ -214,8 +214,11 @@ if config["features"] != {"daemon_auto_start": False}:
 if config["model"] != "gpt-6.3-astra" or config["model_reasoning_effort"] != "high":
     raise SystemExit("expected Astra with high reasoning as the portable default")
 
+# None inherits the session's model and effort, so a default-model change needs no role edit.
 role_specs = {
     "explorer.toml": ("explorer", "gpt-6.1-sol", "high"),
+    "implementer.toml": ("implementer", None, None),
+    "reviewer.toml": ("reviewer", None, None),
 }
 role_files = {path.name for path in (root / "codex/agents").glob("*.toml")}
 if role_files != set(role_specs):
@@ -224,16 +227,39 @@ if role_files != set(role_specs):
 for filename, (expected_name, expected_model, expected_effort) in role_specs.items():
     with (root / "codex/agents" / filename).open("rb") as role_file:
         role = tomllib.load(role_file)
-    expected_keys = {"name", "description", "developer_instructions", "model", "model_reasoning_effort"}
+    expected_keys = {"name", "description", "developer_instructions"}
+    if expected_model:
+        expected_keys |= {"model", "model_reasoning_effort"}
     if set(role) != expected_keys:
         raise SystemExit(f"{filename}: unexpected top-level keys: {sorted(role)}")
     if role["name"] != expected_name:
         raise SystemExit(f"{filename}: expected role name {expected_name!r}")
-    if role["model"] != expected_model or role["model_reasoning_effort"] != expected_effort:
+    if role.get("model") != expected_model or role.get("model_reasoning_effort") != expected_effort:
         raise SystemExit(f"{filename}: expected {expected_model} with {expected_effort} reasoning")
     for field in ("description", "developer_instructions"):
         if not isinstance(role[field], str) or not role[field].strip():
             raise SystemExit(f"{filename}: {field} must be a non-empty string")
+
+for name in ("implementer", "reviewer"):
+    role = tomllib.loads((root / f"codex/agents/{name}.toml").read_text())
+    _, frontmatter, body = (root / f"claude/agents/{name}.md").read_text().split("---\n", 2)
+    if role["developer_instructions"].strip() != body.strip() or f"description: {role['description']}\n" not in frontmatter:
+        raise SystemExit(f"{name}: Claude and Codex role descriptions and instructions must match")
+
+
+def sections(harness, own_section):
+    parts = (root / harness / "AGENTS.md").read_text().split("\n## ")
+    by_title = {part.split("\n", 1)[0]: part.strip() for part in parts}
+    by_title.pop(own_section, None)
+    return by_title
+
+
+claude_sections = sections("claude", None)
+if sections("codex", "Codex Runtime") != claude_sections:
+    raise SystemExit("claude/AGENTS.md and codex/AGENTS.md must match except for Codex Runtime")
+del claude_sections["Development Workflow"]
+if sections("pi", "Development Workflow") != claude_sections:
+    raise SystemExit("pi/AGENTS.md must match the other harnesses except for Development Workflow")
 PY
 
 "$PYTHON_YAML_BIN" - "$ROOT_DIR" <<'PY'
@@ -286,6 +312,8 @@ json.loads((root / "pi/web-search.json").read_text())
 agent_specs = {
     "Explore.md": ("low", "Agent, Edit, Write, NotebookEdit"),
     "general-purpose.md": ("medium", "Agent"),
+    "implementer.md": ("high", "Agent"),
+    "reviewer.md": ("xhigh", "Agent, Edit, Write, NotebookEdit"),
 }
 agent_files = {path.name for path in (root / "claude/agents").glob("*.md")}
 if agent_files != set(agent_specs):
@@ -309,6 +337,12 @@ for filename, (expected_effort, expected_disallowed) in agent_specs.items():
     if not isinstance(agent["description"], str) or not agent["description"].strip() or not body.strip():
         raise SystemExit(f"{filename}: description and instructions must be non-empty")
 PY
+
+if ! diff -r "$ROOT_DIR/claude/skills" "$ROOT_DIR/codex/skills" ||
+   ! diff -r "$ROOT_DIR/claude/skills/herdr" "$ROOT_DIR/pi/skills/herdr"; then
+  echo "Skills shared between harnesses must be identical" >&2
+  exit 1
+fi
 
 if rg -n -i 'gpt-|spawn_agent|followup_task|fork_turns|\bagent_type=' "$ROOT_DIR/claude"; then
   echo "Active Claude sources reference Codex-only runtime constructs" >&2

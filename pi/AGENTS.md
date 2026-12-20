@@ -26,7 +26,7 @@
 
 - Stage files by name so unrelated changes stay out, and commit in the repository's style. A commit request authorizes the checks and post-commit actions the repository requires.
 - When committing on `main`, also push to `origin`; if that would publish unrelated commits, disclose them and ask. Push other branches only when the user or repository workflow authorizes it.
-- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches in the Claude-coordinated, Codex-implemented workflow have no prefix.
+- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches built from a plan the user approved have no prefix.
 
 ## Verification
 
@@ -42,7 +42,7 @@
 
 ## Development Workflow
 
-- Pi is the fallback harness for basic tasks while Claude and Codex usage limits are exhausted. Do small, well-scoped work directly; when a task needs a design decision, a spec, or a multi-step implementation, say so and stop instead of starting it.
+- Pi is the fallback harness for basic tasks while Claude and Codex usage limits are exhausted. Do small, well-scoped work directly; when a task needs a design decision or a multi-step implementation, say so and stop instead of starting it.
 - State the plan and get the user's approval before changing files, unless the request already states the exact change.
 - When the guard denies a command or the user declines one, stop and report it; do not retry the same effect in another form.
 - Run servers and long commands, and start helper agents, through Herdr as the `herdr` skill describes. Start helpers only when the user asks.

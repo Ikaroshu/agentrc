@@ -7,11 +7,11 @@ description: Merges a verified branch or pull request into main, pushes it, runs
 
 Merge with `git merge --no-ff` or `gh pr merge --merge`. Never rebase unless asked.
 
-Merge approval also covers pushing `main` unless the user asks for a local-only merge, the checks and follow-ups the repository's Git Workflow assigns to merging, and removing the merged branch and its clean worktree. Ask before any other consequential follow-up. Delete a remote branch only when authorized.
+Merge approval also covers pushing `main` unless the user asks for a local-only merge, the follow-ups listed in the merge request, the checks and follow-ups the repository's Git Workflow assigns to merging, and removing the merged branch and its clean worktree. Ask before any other consequential follow-up. Delete a remote branch only when authorized.
 
 ## Before merging
 
-Confirm that the implementation owner (whoever built the candidate: this agent, or the Codex implementer after a handoff) recorded verification after the last code change, and that any code review accepted the same commit. If that evidence is missing or names a different commit, return the candidate to its owner rather than testing it yourself; a merge-stage rerun would only duplicate accepted evidence. Run only checks the repository assigns to the merge stage.
+Confirm that the implementation owner (whoever built the candidate: this agent or the `implementer` subagent) recorded verification after the last code change, and that any code review accepted the same commit. If that evidence is missing or names a different commit, return the candidate to its owner rather than testing it yourself; a merge-stage rerun would only duplicate accepted evidence. Run only checks the repository assigns to the merge stage.
 
 ## When something fails
 

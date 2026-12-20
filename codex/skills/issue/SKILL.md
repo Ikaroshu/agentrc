@@ -5,7 +5,7 @@ description: Writes a GitHub issue, or assesses one and, when asked to work on i
 
 # Issue Workflow
 
-Invoking this skill without asking for a fix, or asking only for triage or investigation, is assessment only: end with an advisory recommendation, and do not write a spec, change the repository, or administer the issue. A request to work on, fix, or resolve the issue, or approval after triage, means owning it through the development workflow, any recovery or reruns, verification, and closure.
+Invoking this skill without asking for a fix, or asking only for triage or investigation, is assessment only: end with an advisory recommendation, and do not start a build, change the repository, or administer the issue. A request to work on, fix, or resolve the issue, or approval after triage, means owning it through the development workflow, any recovery or reruns, verification, and closure.
 
 In a solo run, the `solo` skill's limits on merging, commenting, and closing replace this skill's.
 

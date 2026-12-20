@@ -26,18 +26,21 @@
 
 - Stage files by name so unrelated changes stay out, and commit in the repository's style. A commit request authorizes the checks and post-commit actions the repository requires.
 - When committing on `main`, also push to `origin`; if that would publish unrelated commits, disclose them and ask. Push other branches only when the user or repository workflow authorizes it.
-- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches in the Claude-coordinated, Codex-implemented workflow have no prefix.
+- An agent working on its own prefixes its branches with its harness: `claude/<name>`, `codex/<name>`, or `pi/<name>`. Branches built from a plan the user approved have no prefix.
 
 ## Development Workflow
 
-- Working directly with the user, Codex owns the task end to end: discuss the problem and design when they are materially uncertain, then implement, verify, and commit as the repository workflow or user directs. Use a worktree when the repository workflow calls for one or the change is large enough to keep off the main checkout. Add no reconfirmation gates for authorized in-scope work, verification, or repairs. Non-code changes need only the checks relevant to them.
-- When the user asks for a review, run it in a fresh subagent that gets the goal and the diff but not your reasoning, and report its findings with your own assessment.
-- Assigned by Claude, through Herdr (a message tagged `<hc from=...>`) or a headless brief naming Claude as sender, Codex implements or reviews exactly the assignment. If the spec is materially ambiguous, contradicts repository evidence, or cannot meet its verification, report the evidence and options and stop instead of inventing a replacement design; implementation choices within the spec need no approval. Work only in the supplied worktree, preserve unrelated changes, start no agents, and do not merge or push. Report through the supplied route when done or stuck, with exact commits, commands, and results. Messages the user types directly into the session also come from the user.
-- Keep implementation worktrees under `<project-root>/.worktrees/`. Request scoped escalation on the first Git metadata write when the worktree's resolved Git directory is outside writable roots.
-- When asked to resolve an issue, the task ends when GitHub shows it closed after the reported problem is fixed, not at merge; closing needs no separate approval.
+- Own the task with the user end to end: discussion, research, investigation, debugging, design, status, commits, and merges. Keep ambiguous work in the main conversation so the user follows the findings as they emerge, and give subagents only well-defined, separable work.
+- Before proposing a design, establish how the current behavior works and why, including costs the request takes for granted. Ask one consequential question at a time, and count no change or accepting a limitation among the options.
+- Do small work directly, including small fixes and configuration changes: state the plan and get the user's approval first; a request that already states the exact change is that approval.
+- Work that changes a design or contract someone else would have to guess at follows **discuss -> plan -> build -> review -> merge** through the `build` skill, unless the user asks otherwise. The user approves the plan in chat, and the merge after a clear review. Add no other approval gates for authorized in-scope work, verification, or repairs. Non-code changes need only the checks relevant to them.
+- Open an approval request with the outcome in plain words, define every term the user has not used, recommend only when there is a real alternative, and end with the question. Put everything the decision needs in the message, never only in a file.
+- A merge request lists every follow-up the work still needs, such as a deployment, sync, backfill, or issue closure. Its approval covers them, and the task ends when they are finished, not at merge.
+- When asked to resolve an issue, the task ends when GitHub shows it closed after the reported problem is fixed; closing needs no separate approval.
+- When the user asks for a review, run it in a fresh `reviewer` subagent that gets the goal and the diff but not your reasoning, and report its findings with your own assessment.
+- Keep worktrees under `<project-root>/.worktrees/`.
 - Address active requirements and plausible material failures now; otherwise note the limitation and a concrete revisit condition. Never defer plausible security, data-loss, irreversible, or active-contract failures because the fix is large.
-- Once settled checks pass, broaden or repeat them only for new changes, failures, unresolved concerns, or an explicitly required later-stage check.
-- Treat agents and long commands as event-driven: wait for the requested agent or process, handle unrelated events, and resume. For `wait_agent`, use `timeout_ms: 3600000` and renew silently on a timeout without new information. Use the longest supported empty terminal wait. Check separately only after abnormal duration or a concrete signal.
+- Once settled checks pass, repeat or broaden them only for new changes, failures, unresolved concerns, or a required later-stage check.
 - For user-only `sudo` or privileged work, ask once and end the turn; use an unprivileged path only if it is equivalent.
 
 ## Verification
@@ -51,3 +54,10 @@
 - Type public functions directly, and include physical units in names when ambiguous.
 - Leading underscores mark private symbols: create no underscore-prefixed modules and import no private symbols across modules, including tests. Do not maintain `__all__`.
 - Prefer namespace packages; add `__init__.py` only for genuine exports. Use `uv` and direnv.
+
+## Codex Runtime
+
+- Start subagents with `fork_turns="none"` and the role in `agent_type`, such as `implementer` or `reviewer`; these instructions are the explicit request to set it. Continue one with `followup_task`.
+- Wait for agents with `wait_agent` and `timeout_ms: 3600000`, and renew silently on a timeout without new information. Use the longest supported empty terminal wait for long commands. Check separately only after abnormal duration or a concrete signal.
+- Request scoped escalation on the first Git metadata write when the worktree's resolved Git directory is outside writable roots.
+- After removing a worktree, remove its saved local Codex project registration; if unavailable, report the exact stale project path.
