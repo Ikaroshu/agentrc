@@ -1,13 +1,13 @@
 ---
 name: merge
-description: Merges a verified branch or pull request into main, pushes it, runs required follow-ups, and cleans up. Use when the user approves or asks for a merge or the cleanup of a merged branch.
+description: Merges a verified branch or pull request into main, pushes it, runs required follow-ups, and cleans up. Use when an approved plan reaches its merge, or the user asks for a merge or the cleanup of a merged branch.
 ---
 
 # Merge Workflow
 
 Merge with `git merge --no-ff` or `gh pr merge --merge`. Never rebase unless asked.
 
-Merge approval also covers pushing `main` unless the user asks for a local-only merge, the follow-ups listed in the merge request, the checks and follow-ups the repository's Git Workflow assigns to merging, and removing the merged branch and its clean worktree. Ask before any other consequential follow-up. Delete a remote branch only when authorized.
+Merge approval also covers pushing `main` unless the user asks for a local-only merge, the follow-ups listed in the approved plan or merge request, the checks and follow-ups the repository's Git Workflow assigns to merging, and removing the merged branch and its clean worktree. Ask before any other consequential follow-up. Delete a remote branch only when authorized.
 
 ## Before merging
 

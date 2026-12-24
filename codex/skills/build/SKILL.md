@@ -1,6 +1,6 @@
 ---
 name: build
-description: Takes work that changes a design or contract from a plan the user approves in chat, through implementation and review by subagents, to a merge request. Use once no design question remains open on such work; not for design discussion, small work done directly, or solo runs.
+description: Takes work that changes a design or contract from a plan the user approves in chat, through implementation and review by subagents, to the merge and its follow-ups. Use once no design question remains open on such work; not for design discussion or small work done directly.
 ---
 
 # Build
@@ -15,8 +15,9 @@ Don't ask whether to write the plan. If a design question is open, ask that inst
 - **How:** the approach in plain words.
 - **Choices we haven't discussed:** each with its effect.
 - **Costs:** what the user gives up, spends, or accepts as a limitation, and what is still unknown.
+- **When it's ready:** the merge and every follow-up, such as a deployment, sync, backfill, issue closure, or deletion.
 
-Every choice that affects behavior, cost, data, or scope belongs in the plan, even when that makes it longer. Ask for approval.
+Every choice that affects behavior, cost, data, or scope belongs in the plan, even when that makes it longer. Ask for one approval that covers all of it, including the last item.
 
 ## Brief
 
@@ -42,8 +43,8 @@ When the implementer reports a clean committed candidate with passing verificati
 
 Send findings to the same implementer for repair. If it disputes a finding with concrete evidence, forward that evidence to the reviewer and accept the revised answer. After repair and re-verification, have the same reviewer make a second pass over the repair and its plausible interactions. Stop after two passes: if a required repair or material uncertainty remains, take it to the user instead of starting a third.
 
-## Merge request
+## Merge
 
-When a review pass is clear, ask the user for merge approval. Give what changed, any difference from the approved plan, the verification, the remaining risk, and every follow-up the work still needs, such as a deployment, sync, backfill, or issue closure. A later change or failed check invalidates the approval.
+When a review pass is clear and the result matches the approved plan, use the `merge` skill and finish the listed follow-ups without asking again. Ask first when the result differs from the plan in a way the user would notice, a check fails, or a needed follow-up was not listed; give the difference, the remaining risk, and what your request covers.
 
-After approval, use the `merge` skill and finish the listed follow-ups. Record the lasting reasons for the design in the merge commit message or the issue, then delete the brief.
+Then report what changed, the verification, the follow-ups finished, and any remaining risk. Record the lasting reasons for the design in the merge commit message or the issue, and delete the brief.
