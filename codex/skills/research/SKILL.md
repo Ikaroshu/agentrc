@@ -40,16 +40,16 @@ Every update names the question being worked on and how it is being tested, in o
 
 ## Study files
 
-- **`study.html`** is the user's page and the only file they need to open. The same page becomes the final report.
+- **`study.html`** is the user's main page. It stands on its own and becomes the final report.
 - **`log.md`** is the agents' record, from which any session resumes: scope, constraints, spend approved and used, the branch, decisions with their reasons, how many tests were tried, open ideas, and what the study is waiting on.
-- **`NN_<name>/`** holds one question's code, results, and `notes.md`: the method, exact commands, results, and changes of plan. Do not rewrite past notes; when later evidence disproves one, add a dated correction.
+- **`NN_<name>/`** holds one question's code, results, and `notes.html`. Write the method, exact commands, results, and changes of plan as a self-contained HTML page with a link back to `../study.html`. Preserve past notes and add a dated correction when later evidence disproves one.
 
 ### The page
 
 Start it from the [template](study-template.html), open it in the user's browser once, and then edit it in place: it reloads when the user returns to its tab. Update it when a question starts, when it is answered, and when a decision is needed.
 
 - The page is a list of questions. Each has a verdict and a one-line answer; a question that arose from another sits under it. The current one is highlighted and open.
-- Opening a question shows how it was tested, what it was compared with, the result, and what it does not show, in about 120 words. The method must be specific enough that the user could object to it. Link to `notes.md` for more.
+- Opening a question shows how it was tested, what it was compared with, the result, and what it does not show, in about 120 words. The method must be specific enough that the user could object to it. Link “Method and results” to the question's `notes.html`. Use HTML for all linked notes so they open directly in Safari.
 - With the questions closed, the page fits in about 300 words, including in the final report. Fold small questions together instead of letting the list grow past about ten.
 - Rewrite instead of appending. Leave out approvals, test counts, file paths, and internal codes such as "C7".
 - Keep it self-contained, with charts as inline SVG or CSS. Put one chart or small table under the answer when it decides the answer.
