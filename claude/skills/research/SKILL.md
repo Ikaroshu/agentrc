@@ -48,11 +48,12 @@ Every update names the question being worked on and how it is being tested, in o
 
 Start it from the [template](study-template.html), open it in the user's browser once, and then edit it in place: it reloads when the user returns to its tab. Update it when a question starts, when it is answered, and when a decision is needed.
 
-- The page is a list of questions. Each has a verdict and a one-line answer; a question that arose from another sits under it. The current one is highlighted and open.
-- Opening a question shows how it was tested, what it was compared with, the result, and what it does not show, in about 120 words. The method must be specific enough that the user could object to it. Link “Method and results” to the question's `notes.html`. Use HTML for all linked notes so they open directly in Safari.
-- With the questions closed, the page fits in about 300 words, including in the final report. Fold small questions together instead of letting the list grow past about ten.
+- Lead with the answer in one sentence. Add only what it means for the decision and any caveat that could change it.
+- Give each question a verdict and a one-line answer. Nest follow-ups under the question that prompted them. Highlight and open the current question.
+- By default, show comparisons, trends, and distributions in a labeled chart directly under the answer they support, including inside a question. Use inline SVG or CSS to keep the page self-contained. Explain why the pattern matters without repeating the values. Reserve tables for exact lookups.
+- Opening a question shows the test, comparison, result, and limits in at most 120 words. Be specific enough that the user could challenge the method. Put supporting detail in the question's `notes.html`, linked as “Method and results”. Use HTML for all linked notes so they open directly in Safari.
+- With the questions closed, keep the page under 300 words, including in the final report. Fold small questions together instead of letting the list grow past about ten.
 - Rewrite instead of appending. Leave out approvals, test counts, file paths, and internal codes such as "C7".
-- Keep it self-contained, with charts as inline SVG or CSS. Put one chart or small table under the answer when it decides the answer.
 
 ## Evidence
 

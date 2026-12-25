@@ -20,9 +20,11 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:13px}
 .num{text-align:right;white-space:nowrap}
-.bar{width:38%}
-.bar i{display:block;height:10px;margin-top:6px;background:var(--main);border-radius:2px}
-.bar i.off{background:var(--dim)}
+figure{margin:1em 0}
+figcaption{font-weight:600;margin-bottom:6px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) 2fr auto;gap:6px 12px;align-items:center;font-size:15px;overflow-wrap:anywhere}
+.bars i{height:14px;background:var(--main);border-radius:2px}
+.bars i.off{background:var(--dim)}
 .yes{color:var(--main)}.no{color:var(--ask)}.unsure{color:var(--dim)}
 img,svg{max-width:100%;height:auto}
 details{border-top:1px solid var(--rule);padding:12px 0}
@@ -46,14 +48,17 @@ summary{cursor:pointer;font-weight:600}
 </style></head><body><main>
 <div class="meta">[Study name] · [running, waiting for your decision, finished, or closed] · [YYYY-MM-DD]</div>
 <h1>[The main question, in plain words]</h1>
-<p class="answer"><b>So far: [the answer in a few words].</b> [One or two sentences: why, and the main caveat.]</p>
+<p class="answer"><b>[Answer in one sentence.]</b> [What follows and any caveat that could change the decision.]</p>
 
-<!-- Only when one result decides the answer. -->
-<div class="scroll"><table><thead><tr><th>[Choice]</th><th colspan="2">[Measure that decides]</th></tr></thead><tbody>
-<tr><td>[Descriptive name]</td><td class="bar"><i style="width:60%"></i></td><td class="num">[value]</td></tr>
-<tr><td>[Baseline]</td><td class="bar"><i class="off" style="width:80%"></i></td><td class="num">[value]</td></tr>
-</tbody></table></div>
-<p class="note">[Sample, period, and how large a difference chance alone produces.]</p>
+<!-- Show the key comparison here. Scale bars from zero on the same scale, or use a chart suited to the finding. -->
+<figure>
+<figcaption>[Measure and unit]</figcaption>
+<div class="bars">
+<span>[Choice]</span><i style="width:60%"></i><span class="num">[value]</span>
+<span>[Baseline]</span><i class="off" style="width:80%"></i><span class="num">[value]</span>
+</div>
+<div class="note">[Sample, period, and how large a difference chance alone produces.]</div>
+</figure>
 
 <!-- Only when the study is waiting for the user. -->
 <div class="ask"><b>Your decision:</b> [the question]
@@ -64,9 +69,9 @@ summary{cursor:pointer;font-weight:600}
 <div class="questions">
 <!-- Verdict classes: yes, no, unsure. -->
 <details class="q"><summary><span class="s yes">[Yes, No, or Unproven]</span><b>[A smaller question]</b><small>[Its answer in one line.]</small></summary><dl>
+<dt>Result</dt><dd>[Chart the key comparison, trend, or distribution here. Say why it matters.]</dd>
 <dt>How tested</dt><dd>[What was done, to what, over which period.]</dd>
 <dt>Compared with</dt><dd>[The baseline or control.]</dd>
-<dt>Result</dt><dd>[The numbers that decide it.]</dd>
 <dt>Not shown</dt><dd>[What this leaves open.] <a href="01_[name]/notes.html">Method and results</a></dd>
 </dl></details>
 <!-- "under" places a question beneath the one it arose from. Only the current question has "now" and starts open. -->
