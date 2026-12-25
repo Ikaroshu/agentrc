@@ -157,11 +157,11 @@ export default class FileView extends View {
     // Every viewer gets the command; only the focused one acts.
     cx.spawn(async cx => {
       for (;;) {
-        const command = await nextCommand();
-        if (!panes().find(p => p.mod === "file-view" && p.tab === props().tab)?.focused && command !== "discard") continue;
+        const command = await nextCommand(), discard = command === `discard-${props().tab}`;
+        if (!panes().find(p => p.mod === "file-view" && p.tab === props().tab)?.focused && !discard) continue;
         if (command === "save") this.save(this.docs.get(this.view().active), cx);
         else if (command === "find") this.find();
-        else if (command === "discard" && this.closing) { this.close(this.closing, cx, true); this.closing = null; }
+        else if (discard && this.closing) { this.closeTab(this.closing, cx, true); this.closing = null; }
         cx.notify();
       }
     });
@@ -234,12 +234,12 @@ export default class FileView extends View {
     cx.timer.after(0, () => run("pane.close", { pane }));
   }
 
-  close(id, cx, discard = false) {
+  closeTab(id, cx, discard = false) {
     if (this.docs.get(id)?.dirty && !discard) {
       this.closing = id;
       openOverlay({ mod: "confirm", kind: "dialog", width: 420, height: 180, props: {
         title: `Discard changes to ${nameOf(this.docs.get(id).entry.file)}?`, detail: "Your unsaved edits will be lost.",
-        command: { name: "file-view.discard" } } });
+        command: { name: `file-view.discard-${props().tab}` } } });
       return;
     }
     const { files, active } = this.view(), at = files.findIndex(f => entryId(f) === id), rest = files.filter(f => entryId(f) !== id);
@@ -462,7 +462,7 @@ export default class FileView extends View {
         .child(div().max_w(200).truncate().child(label(e, i)))
         .when(Boolean(this.docs.get(id)?.dirty), el => el.child(div().text_size(10).text_color(t.accent).child("●")))
         .child(div().id(`view-close-${id}`).size(18).flex().items_center().justify_center().rounded(4).text_color(t.dim).hover(s => s.bg(t.selected))
-          .on_click((_e, cx) => { cx.stop_propagation(); this.close(id, cx); }).child(svg("mods/pane/close.svg").size(11)));
+          .on_click((_e, cx) => { cx.stop_propagation(); this.closeTab(id, cx); }).child(svg("mods/pane/close.svg").size(11)));
     };
     const toggle = (id, text, on, set) => div().id(id).px(8).h(22).flex().items_center().rounded(5).text_size(11.5)
       .bg(on ? t.selected : t.popover).text_color(on ? t.foreground : t.muted)
