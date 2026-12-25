@@ -7,6 +7,8 @@ description: Assesses, writes, or closes a GitHub issue. Use whenever the user g
 
 An issue is where work comes from and where its outcome is recorded. The work itself follows the development workflow for a fix, or the `research` skill for a question that takes tests to answer.
 
+Before writing to an issue, verify the destination owner, repository visibility and your access in GitHub. Use those facts when assessing what the user authorized sharing. When the evidence is already in that repository, summarize the result and link to the relevant commit or section. Omit local paths and unrelated private details.
+
 ## Assess
 
 Given an issue without an instruction to change something, assess it and leave the repository and the issue unchanged.
