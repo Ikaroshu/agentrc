@@ -42,3 +42,9 @@ for part in "${parts[@]:1}"; do
   line+=" · $part"
 done
 printf '%s\n' "$line"
+
+# The Herdr app's usage card reads the limits from this label.
+limits="$(jq -c '.rate_limits // empty | {five_hour, seven_day}' <<<"$input")"
+if [ -n "${HC_TERMINAL_ID:-}" ] && [ -n "$limits" ]; then
+  hc label "$HC_TERMINAL_ID" claude.limits="$limits" >/dev/null
+fi

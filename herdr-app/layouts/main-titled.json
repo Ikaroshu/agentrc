@@ -45,11 +45,29 @@
               },
               "radius": 10,
               "resizable": false
+            },
+            {
+              "id": "usage",
+              "type": "block",
+              "content": {
+                "mod": "usage"
+              },
+              "size": {
+                "px": 112
+              },
+              "background": "background",
+              "border": {
+                "width": 1,
+                "color": "border"
+              },
+              "radius": 10
             }
           ],
           "size": {
             "px": 280
-          }
+          },
+          "gap": 8,
+          "resizable": false
         },
         {
           "id": "work",
