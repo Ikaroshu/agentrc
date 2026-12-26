@@ -65,7 +65,7 @@ Start it from the [template](study-template.html), open it in the user's browser
 
 ## Code and delegation
 
-A study that changes tracked code works on a branch `research/<name>` in a worktree under `<project-root>/.worktrees/`. Any change the study needs is allowed there without a build plan, test gate, or code review. Bringing code to `main` is separate work under the development workflow.
+A study that changes tracked code works on a branch `<harness>/research-<name>` in a worktree under `<project-root>/.worktrees/`. Any change the study needs is allowed there without a build plan, test gate, or code review. Bringing code to `main` is separate work under the development workflow.
 
 Do the exploring, choosing, and interpreting yourself. Give the `implementer` subagent work whose inputs and required output are already known, such as building a described harness or running a sweep. Write its task to a file in the question's folder: the goal, inputs, expected outputs and where they go, the checks that show it is right, the files it owns, and its limits, including this section's exception and any paid budget. Judge the result against that definition instead of redoing the work.
 
