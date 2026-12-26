@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 # Claude Code status line: model + effort · directory · Git branch · 5-hour and weekly limits left and when each
-# resets.
+# resets. In a herdr-core terminal it prints nothing, so Claude hides the row: the Herdr app shows all of this from
+# the terminal's labels, the model in the pane header and the limits in the usage card.
 
 set -euo pipefail
 
 input="$(cat)"
 model="$(jq -r '.model.display_name' <<<"$input")"
 effort="$(jq -r '.effort.level // empty' <<<"$input")"
+# Drop the context-size suffix, e.g. "Opus 5.5 (1M context)" -> "Opus 5.5".
+model_effort="${model% (*}${effort:+ $effort}"
+
+if [ -n "${HC_TERMINAL_ID:-}" ]; then
+  labels=("claude.model=$model_effort")
+  limits="$(jq -c '.rate_limits // empty | {five_hour, seven_day}' <<<"$input")"
+  if [ -n "$limits" ]; then
+    labels+=("claude.limits=$limits")
+  fi
+  hc label "$HC_TERMINAL_ID" "${labels[@]}" >/dev/null
+  exit 0
+fi
+
 cwd="$(jq -r '.workspace.current_dir' <<<"$input")"
 # A jq filter turning {used: percent, resets: epoch seconds} into the percent left and the reset time, e.g.
 # "98% ↻2:20pm" or "98% ↻Fri 6pm", rounded to the minute; a reset on another day adds its weekday. The status line
@@ -16,8 +30,7 @@ left_filter='def left: (.resets + 30) as $t
 five_hour_left="$(jq -r "$left_filter"' .rate_limits.five_hour // empty | {used: .used_percentage, resets: .resets_at} | left' <<<"$input")"
 weekly_left="$(jq -r "$left_filter"' .rate_limits.seven_day // empty | {used: .used_percentage, resets: .resets_at} | left' <<<"$input")"
 
-# Drop the context-size suffix, e.g. "Opus 5.5 (1M context)" -> "Opus 5.5".
-parts=("${model% (*}${effort:+ $effort}")
+parts=("$model_effort")
 
 case "$cwd" in
   "$HOME" | "$HOME"/*) parts+=("~${cwd#"$HOME"}") ;;
@@ -42,9 +55,3 @@ for part in "${parts[@]:1}"; do
   line+=" · $part"
 done
 printf '%s\n' "$line"
-
-# The Herdr app's usage card reads the limits from this label.
-limits="$(jq -c '.rate_limits // empty | {five_hour, seven_day}' <<<"$input")"
-if [ -n "${HC_TERMINAL_ID:-}" ] && [ -n "$limits" ]; then
-  hc label "$HC_TERMINAL_ID" claude.limits="$limits" >/dev/null
-fi

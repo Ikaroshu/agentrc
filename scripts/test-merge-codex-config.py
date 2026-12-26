@@ -149,9 +149,13 @@ desktop.appearanceDarkChromeTheme.accent = "#ffffff"
         expected["desktop"]["appearanceDarkChromeTheme"]["accent"] = "#1f6feb"
         expected["tui"] = tomllib.loads(machine_text)["tui"]
         expected.setdefault("features", {})["daemon_auto_start"] = False
+        expected.setdefault("hooks", {}).update(tomllib.loads(baseline)["hooks"])
         assert installed["tui"] == expected["tui"], "Deployment must preserve machine-local TUI preferences"
         assert "tui" not in tomllib.loads(run_merge(directory, "", baseline))
         assert installed == expected
+        trust = '[hooks.state."/home/config.toml:user_prompt_submit:0:0"]\ntrusted_hash = "sha256:1"\n'
+        trusted = tomllib.loads(run_merge(directory, trust, baseline))["hooks"]
+        assert trusted["state"] == tomllib.loads(trust)["hooks"]["state"], "Deployment must keep hook trust"
         # Shared settings can switch between inline and ordinary table syntax.
         assert tomllib.loads(run_merge(directory, 'desktop = { keep = false, replace = 1 }',
                                        '[desktop]\nreplace = 2')) == {"desktop": {"keep": False, "replace": 2}}

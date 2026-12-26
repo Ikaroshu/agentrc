@@ -102,6 +102,7 @@ echo "Installing Codex settings from $REPO_DIR -> $CODEX_TARGET_DIR"
 echo
 
 link_path "$REPO_DIR/AGENTS.md" "$CODEX_TARGET_DIR/AGENTS.md" "AGENTS.md"
+link_path "$REPO_DIR/label-model.sh" "$CODEX_TARGET_DIR/label-model.sh" "label-model.sh"
 for role in "${ROLE_FILES[@]}"; do
   copy_file "agents/$role"
 done

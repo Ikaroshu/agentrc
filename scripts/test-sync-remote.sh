@@ -180,6 +180,7 @@ prepare_remote_home() {
   printf 'checkout skill\n' >"$remote_home/checkout/skill/SKILL.md"
   cp -R "$remote_home/checkout" "$remote_home/checkout-before"
   ln -s "$remote_home/checkout/file" "$remote_home/.codex/AGENTS.md"
+  ln -s "$remote_home/checkout/file" "$remote_home/.codex/label-model.sh"
   ln -s "$remote_home/checkout/skill" "$remote_home/.agents/skills/herdr"
   ln -s "$remote_home/checkout/file" "$remote_home/.claude/statusline.sh"
   ln -s "$remote_home/checkout/skill" "$remote_home/.claude/skills/herdr"
@@ -219,6 +220,7 @@ check_codex_sync() {
     exit 1
   fi
   check_regular_copy "$name" "$ROOT_DIR/codex/AGENTS.md" "$remote_home/.codex/AGENTS.md"
+  check_regular_copy "$name" "$ROOT_DIR/codex/label-model.sh" "$remote_home/.codex/label-model.sh"
   for source in "$ROOT_DIR"/codex/agents/*.toml; do
     check_regular_copy "$name" "$source" "$remote_home/.codex/agents/${source##*/}"
   done

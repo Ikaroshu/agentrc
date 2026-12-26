@@ -21,7 +21,7 @@ done
 
 SKILLS=()
 REMOTE_DIRS="~/.codex/agents"
-LINKED_TARGETS="~/.codex/AGENTS.md"
+LINKED_TARGETS="~/.codex/AGENTS.md ~/.codex/label-model.sh"
 for skill_dir in "$REPO_DIR"/skills/*; do
   if [ -f "$skill_dir/SKILL.md" ]; then
     skill="${skill_dir##*/}"
@@ -35,6 +35,7 @@ done
 ssh "$REMOTE" "for target in $LINKED_TARGETS; do if [ -L \"\$target\" ]; then rm \"\$target\"; fi; done && mkdir -p $REMOTE_DIRS"
 
 scp -q "$REPO_DIR/AGENTS.md" "$REMOTE:~/.codex/AGENTS.md"
+scp -q "$REPO_DIR/label-model.sh" "$REMOTE:~/.codex/label-model.sh"
 for role in "${ROLE_FILES[@]}"; do
   scp -q "$REPO_DIR/agents/$role" "$REMOTE:~/.codex/agents/$role"
 done

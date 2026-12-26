@@ -70,6 +70,11 @@ if [ ! -L "$TEST_HOME/.codex/AGENTS.md" ] ||
   exit 1
 fi
 
+if [ "$(readlink "$TEST_HOME/.codex/label-model.sh")" != "$ROOT_DIR/codex/label-model.sh" ]; then
+  echo "Expected the Codex model hook to link to the active regular source" >&2
+  exit 1
+fi
+
 for source in "$ROOT_DIR"/codex/agents/*.toml; do
   role="${source##*/}"
   target="$TEST_HOME/.codex/agents/$role"

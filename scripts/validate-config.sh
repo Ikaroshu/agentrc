@@ -49,6 +49,7 @@ required_files=(
   AGENTS.md
   codex/AGENTS.md
   codex/config.toml
+  codex/label-model.sh
   claude/AGENTS.md
   claude/settings.json
   claude/statusline.sh
@@ -121,6 +122,7 @@ executables=(
   sync-remote.sh
   codex/install.sh
   codex/sync-remote.sh
+  codex/label-model.sh
   claude/install.sh
   claude/sync-remote.sh
   claude/statusline.sh
@@ -149,6 +151,7 @@ shell_scripts=(
   sync-remote.sh
   codex/install.sh
   codex/sync-remote.sh
+  codex/label-model.sh
   claude/install.sh
   claude/sync-remote.sh
   claude/statusline.sh
@@ -206,10 +209,14 @@ if set(config) != {
     "personality",
     "desktop",
     "features",
+    "hooks",
 }:
     raise SystemExit("codex/config.toml must contain only portable behavior and UI settings")
 if config["features"] != {"daemon_auto_start": False}:
     raise SystemExit("codex/config.toml features must only disable the background app server")
+label_hook = {"type": "command", "command": "bash ~/.codex/label-model.sh", "async": True, "timeout": 10}
+if config["hooks"] != {"UserPromptSubmit": [{"hooks": [label_hook]}]}:
+    raise SystemExit("codex/config.toml hooks must only label the Herdr terminal with the model, in the background")
 
 if config["model"] != "gpt-6.3-astra" or config["model_reasoning_effort"] != "high":
     raise SystemExit("expected Astra with high reasoning as the portable default")

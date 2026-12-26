@@ -8,3 +8,13 @@ mac-menu-bar-enabled = false
 # Run every session in its own process; never start or join the shared background app server.
 [features]
 daemon_auto_start = false
+
+# Codex skips a new or changed hook until it is trusted on that machine with /hooks. In the background, so a failure
+# never holds or blocks a prompt.
+[[hooks.UserPromptSubmit]]
+
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "bash ~/.codex/label-model.sh"
+async = true
+timeout = 10
