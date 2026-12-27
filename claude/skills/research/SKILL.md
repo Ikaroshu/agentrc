@@ -32,7 +32,7 @@ Bring the answer and the proposed next step in the same message. When the user r
 
 ## Tell the user where you are
 
-Every update names the question being worked on and how it is being tested, in one or two sentences, before any result. When waiting on something, say what it is and what it will tell you.
+Lead updates with the most useful finding or progress. Explain what is being tested and why when the context changes. When waiting, say what the result will tell the user.
 
 - Define a term, rule, or variant in plain words where it first appears, and use that one name for it everywhere.
 - When a result favors an option you do not recommend, say so and why beside the recommendation.
@@ -51,8 +51,9 @@ Start it from the [template](study-template.html), open it in the user's browser
 - Lead with the answer in one sentence. Add only what it means for the decision and any caveat that could change it.
 - Give each question a verdict and a one-line answer. Nest follow-ups under the question that prompted them. Highlight and open the current question.
 - By default, show comparisons, trends, and distributions in a labeled chart directly under the answer they support, including inside a question. Use inline SVG or CSS to keep the page self-contained. Explain why the pattern matters without repeating the values. Reserve tables for exact lookups.
-- Opening a question shows the test, comparison, result, and limits in at most 120 words. Be specific enough that the user could challenge the method. Put supporting detail in the question's `notes.html`, linked as “Method and results”. Use HTML for all linked notes so they open directly in Safari.
-- With the questions closed, keep the page under 300 words, including in the final report. Fold small questions together instead of letting the list grow past about ten.
+- When a question opens, show the test, comparison, result, and limits. Aim for 120 words or fewer, with enough detail to challenge the method. Put supporting detail in the question's `notes.html`, linked as “Method and results”. Use HTML for all linked notes so they open directly in Safari.
+- With the questions closed, aim for 300 words or fewer, including in the final report. Fold small questions together instead of letting the list grow past about ten.
+- Keep the page easy to scan even below those targets. Give each chart one clear takeaway. If text or labels crowd the page, move secondary detail into the linked notes and preserve readable type and spacing.
 - Rewrite instead of appending. Leave out approvals, test counts, file paths, and internal codes such as "C7".
 
 ## Evidence
