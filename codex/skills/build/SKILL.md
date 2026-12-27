@@ -41,7 +41,9 @@ Answer questions within the approved plan yourself. Take a change to the plan to
 
 When the implementer reports a clean committed candidate with passing verification, start the `reviewer` with the brief's path, the worktree, the review base, and the candidate commit. Leave out the implementer's report and reasoning.
 
-Send findings to the same implementer for repair. If it disputes a finding with concrete evidence, forward that evidence to the reviewer and accept the revised answer. After repair and re-verification, have the same reviewer make a second pass over the repair and its plausible interactions. Stop after two passes: if a required repair or material uncertainty remains, take it to the user instead of starting a third.
+Send findings to the same implementer for repair. If it disputes a finding with concrete evidence, forward that evidence to the reviewer and accept the revised answer. After repair and re-verification, have the same reviewer make a second pass over the repair and its plausible interactions.
+
+Stop after two review passes if defects or material uncertainty remain. Explain what was found, what the repair attempted, and whether the remaining problems suggest a deeper design flaw. Discuss with the user before continuing.
 
 ## Merge
 
