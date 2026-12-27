@@ -54,6 +54,10 @@ required_files=(
   claude/settings.json
   claude/statusline.sh
   claude/herdr-resume.py
+  agy/AGENTS.md
+  agy/settings.json
+  agy/statusline.sh
+  agy/herdr-resume.py
   pi/AGENTS.md
   pi/settings.json
   pi/web-search.json
@@ -65,6 +69,8 @@ required_files=(
   scripts/test-merge-codex-config.py
   scripts/merge-claude-settings.py
   scripts/test-merge-claude-settings.py
+  scripts/merge-agy-settings.py
+  scripts/test-merge-agy-settings.py
   scripts/merge-pi-settings.py
   scripts/test-merge-pi-settings.py
   herdr-app/settings.json
@@ -103,6 +109,17 @@ for skill_dir in "$ROOT_DIR"/claude/skills/*; do
   claude_skills+=("$skill")
 done
 
+for agent_file in "$ROOT_DIR"/agy/agents/*.md; do
+  require_regular_file "agy/agents/${agent_file##*/}"
+done
+
+agy_skills=()
+for skill_dir in "$ROOT_DIR"/agy/skills/*; do
+  skill="${skill_dir##*/}"
+  require_regular_file "agy/skills/$skill/SKILL.md"
+  agy_skills+=("$skill")
+done
+
 pi_skills=()
 for skill_dir in "$ROOT_DIR"/pi/skills/*; do
   skill="${skill_dir##*/}"
@@ -110,9 +127,9 @@ for skill_dir in "$ROOT_DIR"/pi/skills/*; do
   pi_skills+=("$skill")
 done
 
-active_symlinks="$(find "$ROOT_DIR/codex" "$ROOT_DIR/claude" "$ROOT_DIR/pi" -type l -print)"
+active_symlinks="$(find "$ROOT_DIR/codex" "$ROOT_DIR/claude" "$ROOT_DIR/agy" "$ROOT_DIR/pi" -type l -print)"
 if [ -n "$active_symlinks" ]; then
-  echo "Active Codex, Claude, and pi sources must be regular files:" >&2
+  echo "Active Codex, Claude, Antigravity, and pi sources must be regular files:" >&2
   echo "$active_symlinks" >&2
   exit 1
 fi
@@ -126,17 +143,23 @@ executables=(
   claude/install.sh
   claude/sync-remote.sh
   claude/statusline.sh
+  agy/install.sh
+  agy/sync-remote.sh
+  agy/statusline.sh
   pi/install.sh
   pi/sync-remote.sh
   scripts/validate-config.sh
   scripts/test-codex-install.sh
   scripts/test-claude-install.sh
+  scripts/test-agy-install.sh
   scripts/test-pi-install.sh
   scripts/test-sync-remote.sh
   scripts/merge-codex-config.py
   scripts/test-merge-codex-config.py
   scripts/merge-claude-settings.py
   scripts/test-merge-claude-settings.py
+  scripts/merge-agy-settings.py
+  scripts/test-merge-agy-settings.py
   scripts/merge-pi-settings.py
   scripts/test-merge-pi-settings.py
   scripts/test-guard-fastpath.mjs
@@ -155,11 +178,15 @@ shell_scripts=(
   claude/install.sh
   claude/sync-remote.sh
   claude/statusline.sh
+  agy/install.sh
+  agy/sync-remote.sh
+  agy/statusline.sh
   pi/install.sh
   pi/sync-remote.sh
   scripts/validate-config.sh
   scripts/test-codex-install.sh
   scripts/test-claude-install.sh
+  scripts/test-agy-install.sh
   scripts/test-pi-install.sh
   scripts/test-sync-remote.sh
   herdr-app/install.sh
@@ -175,15 +202,19 @@ runtime_paths=(
   "$ROOT_DIR/sync-remote.sh"
   "$ROOT_DIR/codex"
   "$ROOT_DIR/claude"
+  "$ROOT_DIR/agy"
   "$ROOT_DIR/pi"
   "$ROOT_DIR/scripts/merge-codex-config.py"
   "$ROOT_DIR/scripts/test-merge-codex-config.py"
   "$ROOT_DIR/scripts/merge-claude-settings.py"
   "$ROOT_DIR/scripts/test-merge-claude-settings.py"
+  "$ROOT_DIR/scripts/merge-agy-settings.py"
+  "$ROOT_DIR/scripts/test-merge-agy-settings.py"
   "$ROOT_DIR/scripts/merge-pi-settings.py"
   "$ROOT_DIR/scripts/test-merge-pi-settings.py"
   "$ROOT_DIR/scripts/test-codex-install.sh"
   "$ROOT_DIR/scripts/test-claude-install.sh"
+  "$ROOT_DIR/scripts/test-agy-install.sh"
   "$ROOT_DIR/scripts/test-pi-install.sh"
   "$ROOT_DIR/scripts/test-sync-remote.sh"
   "$ROOT_DIR/pi/extensions/guard-fastpath.ts"
@@ -252,6 +283,9 @@ for name in ("implementer", "reviewer"):
     _, frontmatter, body = (root / f"claude/agents/{name}.md").read_text().split("---\n", 2)
     if role["developer_instructions"].strip() != body.strip() or f"description: {role['description']}\n" not in frontmatter:
         raise SystemExit(f"{name}: Claude and Codex role descriptions and instructions must match")
+    _, agy_frontmatter, agy_body = (root / f"agy/agents/{name}.md").read_text().split("---\n", 2)
+    if role["developer_instructions"].strip() != agy_body.strip() or f"description: {role['description']}\n" not in agy_frontmatter:
+        raise SystemExit(f"{name}: Antigravity and Codex role descriptions and instructions must match")
 
 
 def sections(harness, own_section):
@@ -264,6 +298,8 @@ def sections(harness, own_section):
 claude_sections = sections("claude", None)
 if sections("codex", "Codex Runtime") != claude_sections:
     raise SystemExit("claude/AGENTS.md and codex/AGENTS.md must match except for Codex Runtime")
+if sections("agy", None) != claude_sections:
+    raise SystemExit("agy/AGENTS.md and claude/AGENTS.md must match")
 del claude_sections["Development Workflow"]
 if sections("pi", "Development Workflow") != claude_sections:
     raise SystemExit("pi/AGENTS.md must match the other harnesses except for Development Workflow")
@@ -343,22 +379,56 @@ for filename, (expected_effort, expected_disallowed) in agent_specs.items():
         raise SystemExit(f"{filename}: expected disallowedTools {expected_disallowed!r}")
     if not isinstance(agent["description"], str) or not agent["description"].strip() or not body.strip():
         raise SystemExit(f"{filename}: description and instructions must be non-empty")
+
+agy_settings = json.loads((root / "agy/settings.json").read_text())
+if agy_settings != {
+    "model": "Gemini Neon (High)",
+    "permissions": {"allow": ["command(gh issue close)", "command(gh issue comment)"]},
+    "statusLine": {"type": "command", "command": "bash ~/.gemini/antigravity-cli/statusline.sh"},
+}:
+    raise SystemExit("agy/settings.json must contain only the portable model, gh issue permissions, and status line")
+
+agy_agent_specs = {
+    "implementer.md": ["read_file", "write_file", "edit_file", "run_command", "manage_task", "send_message"],
+    "reviewer.md": ["read_file", "run_command", "manage_task", "send_message"],
+}
+agy_agent_files = {path.name for path in (root / "agy/agents").glob("*.md")}
+if agy_agent_files != set(agy_agent_specs):
+    raise SystemExit(f"unexpected active Antigravity subagents: {sorted(agy_agent_files)}")
+
+for filename, expected_tools in agy_agent_specs.items():
+    text = (root / "agy/agents" / filename).read_text()
+    _, frontmatter, body = text.split("---\n", 2)
+    agent = yaml.safe_load(frontmatter)
+    expected_keys = {"name", "description", "mainAgent", "subagent", "model", "tools"}
+    if set(agent) != expected_keys:
+        raise SystemExit(f"agy/{filename}: unexpected frontmatter keys: {sorted(agent)}")
+    if agent["name"] != filename.removesuffix(".md"):
+        raise SystemExit(f"agy/{filename}: name must match the filename")
+    if agent["mainAgent"] is not False or agent["subagent"] is not True or agent["model"] != "inherit":
+        raise SystemExit(f"agy/{filename}: expected subagent-only role inheriting the session model")
+    if agent["tools"] != expected_tools:
+        raise SystemExit(f"agy/{filename}: expected tools {expected_tools!r}")
+    if not isinstance(agent["description"], str) or not agent["description"].strip() or not body.strip():
+        raise SystemExit(f"agy/{filename}: description and instructions must be non-empty")
 PY
 
 if ! diff -r "$ROOT_DIR/claude/skills" "$ROOT_DIR/codex/skills" ||
+   ! diff -r "$ROOT_DIR/claude/skills" "$ROOT_DIR/agy/skills" ||
    ! diff -r "$ROOT_DIR/claude/skills/herdr" "$ROOT_DIR/pi/skills/herdr"; then
   echo "Skills shared between harnesses must be identical" >&2
   exit 1
 fi
 
-if rg -n -i 'gpt-|spawn_agent|followup_task|fork_turns|\bagent_type=' "$ROOT_DIR/claude"; then
-  echo "Active Claude sources reference Codex-only runtime constructs" >&2
+if rg -n -i 'gpt-|spawn_agent|followup_task|fork_turns|\bagent_type=' "$ROOT_DIR/claude" "$ROOT_DIR/agy"; then
+  echo "Active Claude or Antigravity sources reference Codex-only runtime constructs" >&2
   exit 1
 fi
 
 skill_dirs=()
 for skill in "${skills[@]}"; do skill_dirs+=("$ROOT_DIR/codex/skills/$skill"); done
 for skill in "${claude_skills[@]}"; do skill_dirs+=("$ROOT_DIR/claude/skills/$skill"); done
+for skill in "${agy_skills[@]}"; do skill_dirs+=("$ROOT_DIR/agy/skills/$skill"); done
 for skill in "${pi_skills[@]}"; do skill_dirs+=("$ROOT_DIR/pi/skills/$skill"); done
 "$PYTHON_YAML_BIN" - "${skill_dirs[@]}" <<'PY'
 import re
@@ -384,9 +454,12 @@ PY
 
 python3 -m py_compile "$ROOT_DIR/scripts/merge-codex-config.py" "$ROOT_DIR/scripts/test-merge-codex-config.py" \
   "$ROOT_DIR/scripts/merge-claude-settings.py" "$ROOT_DIR/scripts/test-merge-claude-settings.py" \
-  "$ROOT_DIR/scripts/merge-pi-settings.py" "$ROOT_DIR/scripts/test-merge-pi-settings.py"
+  "$ROOT_DIR/scripts/merge-agy-settings.py" "$ROOT_DIR/scripts/test-merge-agy-settings.py" \
+  "$ROOT_DIR/scripts/merge-pi-settings.py" "$ROOT_DIR/scripts/test-merge-pi-settings.py" \
+  "$ROOT_DIR/agy/herdr-resume.py" "$ROOT_DIR/claude/herdr-resume.py"
 python3 "$ROOT_DIR/scripts/test-merge-codex-config.py"
 python3 "$ROOT_DIR/scripts/test-merge-claude-settings.py"
+python3 "$ROOT_DIR/scripts/test-merge-agy-settings.py"
 python3 "$ROOT_DIR/scripts/test-merge-pi-settings.py"
 if ! command -v node >/dev/null 2>&1; then
   echo "No node found; required for the guard fast path test." >&2
@@ -395,6 +468,7 @@ fi
 node "$ROOT_DIR/scripts/test-guard-fastpath.mjs"
 "$ROOT_DIR/scripts/test-codex-install.sh"
 "$ROOT_DIR/scripts/test-claude-install.sh"
+"$ROOT_DIR/scripts/test-agy-install.sh"
 "$ROOT_DIR/scripts/test-pi-install.sh"
 "$ROOT_DIR/scripts/test-sync-remote.sh"
 

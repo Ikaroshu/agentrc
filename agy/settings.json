@@ -1,0 +1,13 @@
+{
+  "model": "Gemini Neon (High)",
+  "permissions": {
+    "allow": [
+      "command(gh issue close)",
+      "command(gh issue comment)"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.gemini/antigravity-cli/statusline.sh"
+  }
+}

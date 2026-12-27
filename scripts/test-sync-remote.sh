@@ -9,6 +9,8 @@ REMOTE_BASELINE="$TEST_DIR/remote-baseline.toml"
 REMOTE_EXPECTED="$TEST_DIR/remote-expected.toml"
 CLAUDE_BASELINE="$TEST_DIR/claude-baseline.json"
 CLAUDE_EXPECTED="$TEST_DIR/claude-expected.json"
+AGY_BASELINE="$TEST_DIR/agy-baseline.json"
+AGY_EXPECTED="$TEST_DIR/agy-expected.json"
 PI_BASELINE="$TEST_DIR/pi-baseline.json"
 PI_EXPECTED="$TEST_DIR/pi-expected.json"
 
@@ -43,6 +45,18 @@ cat >"$CLAUDE_BASELINE" <<'EOF'
 EOF
 python3 "$ROOT_DIR/scripts/merge-claude-settings.py" \
   "$CLAUDE_BASELINE" "$ROOT_DIR/claude/settings.json" >"$CLAUDE_EXPECTED"
+
+cat >"$AGY_BASELINE" <<'EOF'
+{
+  "model": "remote-model",
+  "altScreenMode": "always",
+  "trustedWorkspaces": ["/remote/project"],
+  "permissions": {"allow": ["command(git status)"], "deny": ["command(sudo)"]},
+  "statusLine": {"type": "command", "command": "legacy", "padding": 1}
+}
+EOF
+python3 "$ROOT_DIR/scripts/merge-agy-settings.py" \
+  "$AGY_BASELINE" "$ROOT_DIR/agy/settings.json" >"$AGY_EXPECTED"
 
 cat >"$PI_BASELINE" <<'EOF'
 {
@@ -107,6 +121,15 @@ case "$command" in
     mkdir -p "$SYNC_REMOTE_HOME/.claude"
     cat >"$SYNC_REMOTE_HOME/.claude/settings.json"
     ;;
+  'cat ~/.gemini/antigravity-cli/settings.json 2>/dev/null || true')
+    if [ -f "$SYNC_REMOTE_HOME/.gemini/antigravity-cli/settings.json" ]; then
+      cat "$SYNC_REMOTE_HOME/.gemini/antigravity-cli/settings.json"
+    fi
+    ;;
+  'cat > ~/.gemini/antigravity-cli/settings.json')
+    mkdir -p "$SYNC_REMOTE_HOME/.gemini/antigravity-cli"
+    cat >"$SYNC_REMOTE_HOME/.gemini/antigravity-cli/settings.json"
+    ;;
   'cat ~/.pi/agent/settings.json 2>/dev/null || true')
     if [ -f "$SYNC_REMOTE_HOME/.pi/agent/settings.json" ]; then
       cat "$SYNC_REMOTE_HOME/.pi/agent/settings.json"
@@ -154,19 +177,29 @@ prepare_remote_home() {
 
   mkdir -p "$remote_home/.codex/agents" "$remote_home/.codex/rules" \
     "$remote_home/.agents/skills/unrelated" "$remote_home/.claude/skills/unrelated" \
+    "$remote_home/.gemini/config/agents" "$remote_home/.gemini/config/skills/unrelated" \
+    "$remote_home/.gemini/antigravity-cli" \
     "$remote_home/.pi/agent/skills/unrelated" "$remote_home/.pi/agent/memory"
   cp "$REMOTE_BASELINE" "$remote_home/.codex/config.toml"
   cp "$CLAUDE_BASELINE" "$remote_home/.claude/settings.json"
+  cp "$AGY_BASELINE" "$remote_home/.gemini/antigravity-cli/settings.json"
   cp "$PI_BASELINE" "$remote_home/.pi/agent/settings.json"
   printf 'legacy instructions\n' >"$remote_home/.claude/CLAUDE.md"
+  printf 'legacy agy instructions\n' >"$remote_home/.gemini/config/AGENTS.md"
+  printf '{"plugins": {"swarm": {"enabled": true}}}\n' >"$remote_home/.gemini/config/config.json"
   printf 'unrelated role\n' >"$remote_home/.codex/agents/unrelated.toml"
   printf 'unrelated rule\n' >"$remote_home/.codex/rules/unrelated.rules"
   printf 'unrelated skill\n' >"$remote_home/.agents/skills/unrelated/SKILL.md"
   printf 'unrelated claude skill\n' >"$remote_home/.claude/skills/unrelated/SKILL.md"
+  printf 'unrelated agy agent\n' >"$remote_home/.gemini/config/agents/unrelated.md"
+  printf 'unrelated agy skill\n' >"$remote_home/.gemini/config/skills/unrelated/SKILL.md"
   cp "$remote_home/.codex/agents/unrelated.toml" "$remote_home/role-before"
   cp "$remote_home/.codex/rules/unrelated.rules" "$remote_home/rule-before"
   cp "$remote_home/.agents/skills/unrelated/SKILL.md" "$remote_home/skill-before"
   cp "$remote_home/.claude/skills/unrelated/SKILL.md" "$remote_home/claude-skill-before"
+  cp "$remote_home/.gemini/config/config.json" "$remote_home/agy-config-before"
+  cp "$remote_home/.gemini/config/agents/unrelated.md" "$remote_home/agy-agent-before"
+  cp "$remote_home/.gemini/config/skills/unrelated/SKILL.md" "$remote_home/agy-skill-before"
   printf 'unrelated pi skill\n' >"$remote_home/.pi/agent/skills/unrelated/SKILL.md"
   printf 'remote memory\n' >"$remote_home/.pi/agent/memory/MEMORY.md"
   printf '{"openai": {}}\n' >"$remote_home/.pi/agent/auth.json"
@@ -184,6 +217,8 @@ prepare_remote_home() {
   ln -s "$remote_home/checkout/skill" "$remote_home/.agents/skills/herdr"
   ln -s "$remote_home/checkout/file" "$remote_home/.claude/statusline.sh"
   ln -s "$remote_home/checkout/skill" "$remote_home/.claude/skills/herdr"
+  ln -s "$remote_home/checkout/file" "$remote_home/.gemini/antigravity-cli/statusline.sh"
+  ln -s "$remote_home/checkout/skill" "$remote_home/.gemini/config/skills/herdr"
   ln -s "$remote_home/checkout/file" "$remote_home/.pi/agent/extensions/memory.ts"
   ln -s "$remote_home/checkout/skill" "$remote_home/.pi/agent/skills/herdr"
 }
@@ -245,6 +280,24 @@ check_claude_sync() {
   check_skill_copies "$name" "$ROOT_DIR/claude/skills" "$remote_home/.claude/skills"
 }
 
+check_agy_sync() {
+  local name="$1"
+  local remote_home="$2"
+
+  if ! cmp -s "$AGY_EXPECTED" "$remote_home/.gemini/antigravity-cli/settings.json"; then
+    diff -u "$AGY_EXPECTED" "$remote_home/.gemini/antigravity-cli/settings.json" >&2
+    echo "$name sync did not preserve and merge remote Antigravity settings" >&2
+    exit 1
+  fi
+  check_regular_copy "$name" "$ROOT_DIR/agy/AGENTS.md" "$remote_home/.gemini/config/AGENTS.md"
+  check_regular_copy "$name" "$ROOT_DIR/agy/statusline.sh" "$remote_home/.gemini/antigravity-cli/statusline.sh"
+  check_regular_copy "$name" "$ROOT_DIR/agy/herdr-resume.py" "$remote_home/.gemini/antigravity-cli/herdr-resume.py"
+  for source in "$ROOT_DIR"/agy/agents/*.md; do
+    check_regular_copy "$name" "$source" "$remote_home/.gemini/config/agents/${source##*/}"
+  done
+  check_skill_copies "$name" "$ROOT_DIR/agy/skills" "$remote_home/.gemini/config/skills"
+}
+
 check_pi_sync() {
   local name="$1"
   local remote_home="$2"
@@ -272,6 +325,9 @@ check_preserved() {
     ".codex/rules/unrelated.rules:rule-before" \
     ".agents/skills/unrelated/SKILL.md:skill-before" \
     ".claude/skills/unrelated/SKILL.md:claude-skill-before" \
+    ".gemini/config/config.json:agy-config-before" \
+    ".gemini/config/agents/unrelated.md:agy-agent-before" \
+    ".gemini/config/skills/unrelated/SKILL.md:agy-skill-before" \
     ".pi/agent/skills/unrelated/SKILL.md:pi-skill-before" \
     ".pi/agent/memory/MEMORY.md:pi-memory-before" \
     ".pi/agent/auth.json:pi-auth-before"; do
@@ -299,27 +355,39 @@ run_sync_test() {
     root)
       check_codex_sync "$name" "$remote_home"
       check_claude_sync "$name" "$remote_home"
+      check_agy_sync "$name" "$remote_home"
       check_pi_sync "$name" "$remote_home"
       ;;
     codex)
       check_codex_sync "$name" "$remote_home"
-      if ! cmp -s "$CLAUDE_BASELINE" "$remote_home/.claude/settings.json"; then
-        echo "codex sync changed Claude settings" >&2
+      if ! cmp -s "$CLAUDE_BASELINE" "$remote_home/.claude/settings.json" ||
+         ! cmp -s "$AGY_BASELINE" "$remote_home/.gemini/antigravity-cli/settings.json"; then
+        echo "codex sync changed Claude or Antigravity settings" >&2
         exit 1
       fi
       ;;
     claude)
       check_claude_sync "$name" "$remote_home"
-      if ! cmp -s "$REMOTE_BASELINE" "$remote_home/.codex/config.toml"; then
-        echo "claude sync changed Codex config" >&2
+      if ! cmp -s "$REMOTE_BASELINE" "$remote_home/.codex/config.toml" ||
+         ! cmp -s "$AGY_BASELINE" "$remote_home/.gemini/antigravity-cli/settings.json"; then
+        echo "claude sync changed Codex or Antigravity settings" >&2
+        exit 1
+      fi
+      ;;
+    agy)
+      check_agy_sync "$name" "$remote_home"
+      if ! cmp -s "$CLAUDE_BASELINE" "$remote_home/.claude/settings.json" ||
+         ! cmp -s "$REMOTE_BASELINE" "$remote_home/.codex/config.toml"; then
+        echo "agy sync changed Codex or Claude settings" >&2
         exit 1
       fi
       ;;
     pi)
       check_pi_sync "$name" "$remote_home"
       if ! cmp -s "$CLAUDE_BASELINE" "$remote_home/.claude/settings.json" ||
+         ! cmp -s "$AGY_BASELINE" "$remote_home/.gemini/antigravity-cli/settings.json" ||
          ! cmp -s "$REMOTE_BASELINE" "$remote_home/.codex/config.toml"; then
-        echo "pi sync changed Codex or Claude settings" >&2
+        echo "pi sync changed Codex, Claude, or Antigravity settings" >&2
         exit 1
       fi
       ;;
@@ -330,6 +398,7 @@ run_sync_test() {
 run_sync_test root "$ROOT_DIR/sync-remote.sh"
 run_sync_test codex "$ROOT_DIR/codex/sync-remote.sh"
 run_sync_test claude "$ROOT_DIR/claude/sync-remote.sh"
+run_sync_test agy "$ROOT_DIR/agy/sync-remote.sh"
 run_sync_test pi "$ROOT_DIR/pi/sync-remote.sh"
 
 echo "Remote sync test passed (active sources deployed and unrelated state preserved across repeated sync)."

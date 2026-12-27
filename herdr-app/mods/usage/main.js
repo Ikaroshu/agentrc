@@ -1,18 +1,20 @@
-// The sidebar's bottom card: what is left of the Claude and Codex 5-hour and weekly limits, and when each resets.
-// Claude's limits come live from the `claude.limits` label claude/statusline.sh puts on its terminal, on any machine.
-// While no label brings anything new, `claude -p "/usage"` is asked instead: a built-in command, so no model call.
-// Codex's come from its app server. A click asks both; a reading that couldn't be renewed dims and shows its age.
+// The sidebar's bottom card: what is left of the Claude, Codex, and Antigravity 5-hour and weekly limits, and when
+// each resets. Claude's and Antigravity's limits come live from the `claude.limits` and `agy.limits` labels their
+// statusline scripts put on their terminals, on any machine. While no label brings anything new, `claude -p "/usage"`
+// or `agy usage --json` is asked instead: built-in commands, so no model call. Codex's come from its app server. A
+// click asks all three; a reading that couldn't be renewed dims and shows its age.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { terminals, agents, exec, theme, window, checking } from "herdr";
 
 const MINUTE = 60000;
 // `/usage` probably asks an address that refuses frequent requests, so no more often than this.
-const CLAUDE_EVERY = 15 * MINUTE, CODEX_EVERY = 5 * MINUTE, STALE = 20 * MINUTE;
+const CLAUDE_EVERY = 15 * MINUTE, CODEX_EVERY = 5 * MINUTE, AGY_EVERY = 5 * MINUTE, STALE = 20 * MINUTE;
 const ROWS = [["five_hour", "5h"], ["seven_day", "week"]];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const AGY = ["usage", "--json"];
 const CLAUDE = ["-p", "/usage", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
   "--settings", '{"remoteControlAtStartup":false,"disableAllHooks":true}', "--max-budget-usd", "0.01"];
 // The app server answers only while its input stays open, so the shell holds it until the answer is read.
@@ -48,11 +50,23 @@ function parseCodex(line) {
   return { five_hour: limit(300), seven_day: limit(10080) };
 }
 
+function parseAgy(out) {
+  const groups = JSON.parse(out).command?.data?.groups ?? [];
+  const buckets = groups.flatMap((g) => g.buckets ?? []);
+  const limit = (id) => {
+    const b = buckets.find((b) => b.id === id);
+    if (!b || b.remaining_fraction == null) return null;
+    const resets = b.reset_time ? Date.parse(b.reset_time) : NaN;
+    return { used: (1 - b.remaining_fraction) * 100, resets: Number.isFinite(resets) ? resets : null };
+  };
+  return { five_hour: limit("gemini-5h"), seven_day: limit("gemini-weekly") };
+}
+
 const over = (w) => w.resets !== null && w.resets <= Date.now();
 // A label's windows that haven't reset yet.
 function parseLabel(label) {
   const all = Object.entries(JSON.parse(label)).filter(([, w]) => w)
-    .map(([id, w]) => [id, { used: w.used_percentage, resets: w.resets_at * 1000 }]);
+    .map(([id, w]) => [id, { used: w.used_percentage, resets: w.resets_at != null ? w.resets_at * 1000 : null }]);
   return Object.fromEntries(all.filter(([, w]) => !over(w)));
 }
 
@@ -78,8 +92,10 @@ export default class Usage extends View {
     const saved = JSON.parse(localStorage.getItem("usage") ?? "{}");
     this.claude = { windows: {}, at: 0, ...saved.claude, tried: 0 };
     this.codex = { windows: {}, at: 0, ...saved.codex, tried: 0 };
-    this.seen = saved.seen ?? {}; // terminal -> its label at the last look
+    this.agy = { windows: {}, at: 0, ...saved.agy, tried: 0 };
+    this.seen = saved.seen ?? {}; // terminal:label -> its label at the last look
     this.codexWorking = new Set();
+    this.agyWorking = new Set();
     if (checking()) return;
     this.refresh(cx);
     cx.timer.every(5000, (cx) => this.tick(cx));
@@ -87,22 +103,28 @@ export default class Usage extends View {
   }
 
   save() {
-    const { claude, codex, seen } = this;
-    localStorage.setItem("usage", JSON.stringify({ claude, codex, seen }));
+    const { claude, codex, agy, seen } = this;
+    localStorage.setItem("usage", JSON.stringify({ claude, codex, agy, seen }));
   }
 
   tick(cx) {
     if (!window()?.visible) return;
     if (due(this.claude, CLAUDE_EVERY)) this.askClaude(cx);
-    const working = new Set(agents().filter((a) => a.program.key === "codex" && a.status === "working").map((a) => a.address));
-    const ended = [...this.codexWorking].some((a) => !working.has(a));
-    this.codexWorking = working;
-    if (ended || due(this.codex, CODEX_EVERY)) this.askCodex(cx);
+    const allAgents = agents();
+    const codexWorking = new Set(allAgents.filter((a) => a.program.key === "codex" && a.status === "working").map((a) => a.address));
+    const codexEnded = [...this.codexWorking].some((a) => !codexWorking.has(a));
+    this.codexWorking = codexWorking;
+    if (codexEnded || due(this.codex, CODEX_EVERY)) this.askCodex(cx);
+    const agyWorking = new Set(allAgents.filter((a) => a.program.key === "antigravity" && a.status === "working").map((a) => a.address));
+    const agyEnded = [...this.agyWorking].some((a) => !agyWorking.has(a));
+    this.agyWorking = agyWorking;
+    if (agyEnded || due(this.agy, AGY_EVERY)) this.askAgy(cx);
   }
 
   refresh(cx) {
     this.askClaude(cx);
     this.askCodex(cx);
+    this.askAgy(cx);
   }
 
   askClaude(cx) {
@@ -111,6 +133,10 @@ export default class Usage extends View {
 
   askCodex(cx) {
     this.ask(cx, this.codex, () => exec("zsh", ["-fc", CODEX]), parseCodex);
+  }
+
+  askAgy(cx) {
+    this.ask(cx, this.agy, () => exec("agy", AGY), parseAgy);
   }
 
   ask(cx, source, command, parse) {
@@ -127,18 +153,22 @@ export default class Usage extends View {
   // counts only when it changed since the last look at that terminal, which means that session just got a response.
   readLabels() {
     let changed = false;
+    const sources = [["claude.limits", this.claude], ["agy.limits", this.agy]];
     for (const { address, labels } of terminals()) {
-      const label = labels?.["claude.limits"];
-      if (!label || label === this.seen[address]) continue;
-      const now = parseLabel(label), before = parseLabel(this.seen[address] ?? "{}");
-      if (!Object.keys(now).length) continue;
-      for (const [id, w] of Object.entries(now)) {
-        if (w.used === before[id]?.used && w.resets === before[id]?.resets) continue;
-        this.claude.windows[id] = w;
-        this.claude.at = Date.now();
+      for (const [name, target] of sources) {
+        const label = labels?.[name];
+        const key = `${address}:${name}`;
+        if (!label || label === this.seen[key]) continue;
+        const now = parseLabel(label), before = parseLabel(this.seen[key] ?? "{}");
+        if (!Object.keys(now).length) continue;
+        for (const [id, w] of Object.entries(now)) {
+          if (w.used === before[id]?.used && w.resets === before[id]?.resets) continue;
+          target.windows[id] = w;
+          target.at = Date.now();
+        }
+        this.seen[key] = label;
+        changed = true;
       }
-      this.seen[address] = label;
-      changed = true;
     }
     if (!changed) return;
     this.seen = Object.fromEntries(Object.entries(this.seen).filter(([, label]) => Object.keys(parseLabel(label)).length));
@@ -168,6 +198,7 @@ export default class Usage extends View {
     return v_flex().id("usage").size_full().px(12).justify_center().gap(8).tooltip("Remaining limits and reset times. Click to refresh.")
       .on_click((_e, cx) => this.refresh(cx))
       .child(provider("Claude", this.claude))
-      .child(provider("Codex", this.codex));
+      .child(provider("Codex", this.codex))
+      .child(provider("Agy", this.agy));
   }
 }

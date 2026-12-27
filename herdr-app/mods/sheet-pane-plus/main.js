@@ -1,5 +1,5 @@
-// The shipped sheet-pane header, adding a Claude or Codex pane's model and effort from the label
-// claude/statusline.sh or codex/label-model.sh puts on its terminal.
+// The shipped sheet-pane header, adding a Claude, Codex, or Antigravity pane's model and effort from the label
+// claude/statusline.sh, codex/label-model.sh, or agy/statusline.sh puts on its terminal.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home, terminals } from "herdr";
@@ -65,7 +65,7 @@ export default class Pane extends View {
     const name = p.name || ((p.program?.agent || p.program?.shell) && p.program.name) || title || p.program?.name || "terminal";
     const pic = icon(p.program, 14, p.focused ? t.foreground : t.dim);
     const st = p.status;
-    const label = { "claude-code": "claude.model", codex: "codex.model" }[p.app];
+    const label = { "claude-code": "claude.model", codex: "codex.model", antigravity: "agy.model" }[p.app];
     const model = label && terminals().find(c => c.address === p.terminal)?.labels?.[label];
     return h_flex()
       .id(`pane-head-${pane}`)

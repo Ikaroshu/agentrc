@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[Main question]</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#16242d;--dim:#5a6b75;--rule:#dbe3e7;--main:#0b6b5e;--ask:#a8480f;--askbg:#fdf3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#12191d;--ink:#e4ebee;--dim:#9aabb4;--rule:#2c3a42;--main:#5cc4b3;--ask:#f0a070;--askbg:#2b1f17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:860px;margin:auto;padding:32px 24px 64px}
+a{color:var(--main)}
+.meta,.note{color:var(--dim);font-size:14px}
+h1{font-size:32px;line-height:1.2;letter-spacing:-.02em;margin:.3em 0 .5em;text-wrap:balance}
+h2{font-size:19px;margin:2em 0 .6em}
+.answer{font-size:19px;line-height:1.5}
+.ask{background:var(--askbg);border-left:4px solid var(--ask);padding:14px 18px;margin:24px 0;border-radius:0 6px 6px 0}
+.ask>b{color:var(--ask)}
+.ask ol{margin:.5em 0 0;padding-left:1.3em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px}
+.num{text-align:right;white-space:nowrap}
+figure{margin:1em 0}
+figcaption{font-weight:600;margin-bottom:6px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) 2fr auto;gap:6px 12px;align-items:center;font-size:15px;overflow-wrap:anywhere}
+.bars i{height:14px;background:var(--main);border-radius:2px}
+.bars i.off{background:var(--dim)}
+.yes{color:var(--main)}.no{color:var(--ask)}.unsure{color:var(--dim)}
+img,svg{max-width:100%;height:auto}
+details{border-top:1px solid var(--rule);padding:12px 0}
+summary{cursor:pointer;font-weight:600}
+.questions{border-bottom:1px solid var(--rule)}
+.q{padding:0}
+.q>summary{list-style:none;display:grid;grid-template-columns:7em 1fr;gap:0 14px;padding:12px 0;font-weight:400}
+.q>summary::-webkit-details-marker{display:none}
+.q>summary b{font-weight:600}
+.q>summary b::after{content:" ▸";color:var(--dim)}
+.q[open]>summary b::after{content:" ▾"}
+.q>summary small{grid-column:2;color:var(--dim);font-size:15px}
+.s{font-size:13px;font-weight:650;padding-top:2px}
+.under{margin-left:7.9em}
+.now{background:var(--askbg);border-left:4px solid var(--ask);padding:0 14px}
+.now .s{color:var(--ask)}
+.q dl{display:grid;grid-template-columns:7em 1fr;gap:6px 14px;margin:0;padding-bottom:16px}
+.q dt{color:var(--dim);font-size:13px;font-weight:600;padding-top:2px}
+.q dd{margin:0;font-size:15px}
+@media(max-width:600px){.under{margin-left:1.2em}.q>summary,.q dl{grid-template-columns:1fr}.q>summary small{grid-column:1}}
+</style></head><body><main>
+<div class="meta">[Study name] · [running, waiting for your decision, finished, or closed] · [YYYY-MM-DD]</div>
+<h1>[The main question, in plain words]</h1>
+<p class="answer"><b>[Answer in one sentence.]</b> [What follows and any caveat that could change the decision.]</p>
+
+<!-- Show the key comparison here. Scale bars from zero on the same scale, or use a chart suited to the finding. -->
+<figure>
+<figcaption>[Measure and unit]</figcaption>
+<div class="bars">
+<span>[Choice]</span><i style="width:60%"></i><span class="num">[value]</span>
+<span>[Baseline]</span><i class="off" style="width:80%"></i><span class="num">[value]</span>
+</div>
+<div class="note">[Sample, period, and how large a difference chance alone produces.]</div>
+</figure>
+
+<!-- Only when the study is waiting for the user. -->
+<div class="ask"><b>Your decision:</b> [the question]
+<ol><li><strong>[Option] (recommended).</strong> [What it would tell us or change, and its cost.]</li>
+<li><strong>[Option].</strong> [Same.]</li></ol></div>
+
+<h2>The questions, and where we are</h2>
+<div class="questions">
+<!-- Verdict classes: yes, no, unsure. -->
+<details class="q"><summary><span class="s yes">[Yes, No, or Unproven]</span><b>[A smaller question]</b><small>[Its answer in one line.]</small></summary><dl>
+<dt>Result</dt><dd>[Chart the key comparison, trend, or distribution here. Say why it matters.]</dd>
+<dt>How tested</dt><dd>[What was done, to what, over which period.]</dd>
+<dt>Compared with</dt><dd>[The baseline or control.]</dd>
+<dt>Not shown</dt><dd>[What this leaves open.] <a href="01_[name]/notes.html">Method and results</a></dd>
+</dl></details>
+<!-- "under" places a question beneath the one it arose from. Only the current question has "now" and starts open. -->
+<details class="q under now" open><summary><span class="s">Running now</span><b>[The current question]</b></summary><dl>
+<dt>Why this next</dt><dd>[What the last answer left open.]</dd>
+<dt>How we test</dt><dd>[Same detail as "How tested".]</dd>
+<dt>Compared with</dt><dd>[The baseline or control.]</dd>
+<dt>Counts as yes</dt><dd>[The result that would settle it, written before the test runs.]</dd>
+</dl></details>
+<details class="q"><summary><span class="s unsure">Not started</span><b>[A question we expect to need]</b></summary></details>
+</div>
+
+<h2>More</h2>
+<details><summary>Words used on this page</summary><ul><li><b>[Term]:</b> [plain meaning.]</li></ul></details>
+</main>
+<script>
+// Show the latest version when the user returns to this tab, with the sections they had open.
+const sections = () => [...document.querySelectorAll("details")];
+const title = d => d.querySelector("summary").textContent;
+const wasOpen = JSON.parse(sessionStorage.getItem(location.pathname) || "[]");
+sections().forEach(d => { if (wasOpen.includes(title(d))) d.open = true; });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) sessionStorage.setItem(location.pathname, JSON.stringify(sections().filter(d => d.open).map(title)));
+  else location.reload();
+});
+</script>
+</body></html>
