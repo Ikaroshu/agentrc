@@ -5,11 +5,13 @@
 // it. With no tabs, only the buttons.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, spaces, panes, agents, knownAgents, run, hc, shared, setShared, settings, home } from "herdr";
+import { theme, spaces, panes, agents, terminals, knownAgents, run, hc, shared, setShared, settings, home } from "herdr";
 
 // The last agents each machine reported (shared with new-menu-plus), shown at once while
 // knownAgents() checks again.
 const KNOWN = "new-menu.agents";
+const AGENT_ORDER = ["claude", "codex", "antigravity", "pi"];
+const rank = (a) => { const i = AGENT_ORDER.indexOf(a.key); return i === -1 ? AGENT_ORDER.length : i; };
 const EMPTY = "space-empty";
 const SNAPSHOT_LINES = 8;
 const CONTENT_MAX_W = 1080;
@@ -27,11 +29,16 @@ function lead(tab, all) {
   return mine.find((p) => p.program?.agent) ?? mine.find((p) => p.focused) ?? mine[0];
 }
 
-function title(tab, l) {
+function telling(raw, l) {
+  const live = clean(raw);
+  return live && live !== l?.program?.name && live !== l?.terminal && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key ? live : null;
+}
+
+function title(tab, l, terms) {
   const prog = l?.program?.name;
-  const live = clean(l?.title);
-  const telling = live && live !== prog && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
-  if ((!tab.named || tab.name === prog) && telling) return live;
+  const reported = l?.terminal && terms?.get(l.terminal)?.report?.title;
+  const live = telling(reported, l) || telling(l?.title, l);
+  if ((!tab.named || tab.name === prog) && live) return live;
   return /^\d+$/.test(tab.name) ? prog ?? "Terminal" : tab.name;
 }
 
@@ -85,7 +92,7 @@ export default class SpaceEmpty extends View {
         cx.notify();
       });
     }
-    return (shared(KNOWN)?.[where] ?? []).filter((a) => a.installed && a.key !== "opencode");
+    return (shared(KNOWN)?.[where] ?? []).filter((a) => a.installed && a.key !== "opencode").sort((a, b) => rank(a) - rank(b));
   }
 
   refresh(space, cards, cx) {
@@ -156,11 +163,12 @@ export default class SpaceEmpty extends View {
     const t = theme();
     const space = spaces().find((s) => s.active);
     const ps = panes(), list = agents();
+    const terms = new Map(terminals().map((term) => [term.address, term]));
     const held = new Set(ps.filter((p) => p.mod === EMPTY).map((p) => p.tab));
     const cards = (space?.tabs ?? []).filter((c) => !c.settled && !held.has(c.id)).map((tab, i) => {
       const l = lead(tab, ps);
       const agent = l && list.find((a) => a.pane === l.pane);
-      return { tab, lead: l, label: title(tab, l), agent, i };
+      return { tab, lead: l, label: title(tab, l, terms), agent, i };
     }).sort((a, b) => (ORDER[a.agent?.status] ?? 4) - (ORDER[b.agent?.status] ?? 4) || a.i - b.i);
     if (cards.length && Date.now() - this.readAt >= REFRESH_MS) this.refresh(space, cards, cx);
     const changed = shared("agents.changed") ?? {};

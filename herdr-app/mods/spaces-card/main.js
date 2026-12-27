@@ -49,22 +49,27 @@ function lead(tab, all) {
   return mine.find(p => p.program?.agent) ?? mine.find(p => p.focused) ?? mine[0];
 }
 
-// A terminal's own title when it says more than its program and folder do.
-function telling(l) {
-  const live = clean(l?.title);
+// A terminal's own title (from its agent report, else OSC title) when it says more than its program and folder do.
+function tellingText(raw, l) {
+  const live = clean(raw);
   return live && live !== l?.program?.name && live !== l?.terminal && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key ? live : null;
 }
 
-function title(tab, l) {
-  const live = telling(l);
+function telling(l, terms) {
+  const reported = l?.terminal && terms?.get(l.terminal)?.report?.title;
+  return tellingText(reported, l) || tellingText(l?.title, l);
+}
+
+function title(tab, l, terms) {
+  const live = telling(l, terms);
   return (!tab.named || tab.name === l?.program?.name) && live ? live : tab.name;
 }
 
 // A pane reads as the name someone gave it, else as its tab would with it as the lead.
-function paneName(p) {
+function paneName(p, terms) {
   if (p.name) return p.name;
   if (!p.terminal) return clean(p.title) || p.mod;
-  return telling(p) || p.program?.name || clean(p.title) || "shell";
+  return telling(p, terms) || p.program?.name || clean(p.title) || "shell";
 }
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
@@ -342,7 +347,7 @@ export default class Spaces extends View {
   tabRows({ w, tree }, ctx, t) {
     const hidden = placeholders(ctx.ps);
     const tabs = (w.tabs ?? []).filter((c) => (!c.settled || c.active) && !hidden.has(c.id));
-    const labels = new Map(tabs.map((c) => [c.id, title(c, lead(c, ctx.ps))]));
+    const labels = new Map(tabs.map((c) => [c.id, title(c, lead(c, ctx.ps), ctx.terms)]));
     const numbered = [...labels.values()].filter((l) => /^\d+$/.test(l)).length;
     const indent = tree ? 52 : 33;
     const kids = (a) => this.tree(ctx.all, a.address).map((s) => ({ status: kidStatus(s.t, this.listed), s }));
@@ -362,7 +367,7 @@ export default class Spaces extends View {
       let h = 0;
       const group = mine.flatMap((p) => {
         const agent = agents.find((a) => a.pane === p.pane), subs = agent ? kids(agent) : [], fold = `pane-${p.pane}`;
-        const row = (rail) => this.tabRow(c, w, { l: p, agent, name: paneName(p), subs, fold, status: agent?.status, pane: p }, rail, ctx, indent, t);
+        const row = (rail) => this.tabRow(c, w, { l: p, agent, name: paneName(p, ctx.terms), subs, fold, status: agent?.status, pane: p }, rail, ctx, indent, t);
         const shownSubs = this.foldedTabs.has(fold) ? [] : subs;
         h += 28 + 26 * shownSubs.length;
         return [row, ...shownSubs.map(({ s }) => (rail) => this.subRow(t, s, ctx.shown, indent + 6, rail, indent - 16))];
@@ -685,7 +690,8 @@ export default class Spaces extends View {
     if (changed) setShared("space.colors", kept);
     const list = agents();
     this.listed = new Map(list.map((a) => [a.address, a.status]));
-    const ctx = { list, all: terminals(), ps: panes(), shown: focused()?.agent, now: Date.now() };
+    const all = terminals();
+    const ctx = { list, all, terms: new Map(all.map((term) => [term.address, term])), ps: panes(), shown: focused()?.agent, now: Date.now() };
     this.track(list, ctx.now);
     return v_flex().id("root").size_full().min_h(0).bg(t.background).text_size(13)
       .on_size_change(() => this.fitLights())

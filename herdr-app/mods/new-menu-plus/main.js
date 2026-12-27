@@ -7,6 +7,8 @@ import { theme, spaces, panes, knownAgents, run, openOverlay, closeOverlay, prop
 // The last agents each machine reported (shared with the shipped new-menu), shown at once while
 // knownAgents() checks again.
 const KNOWN = "new-menu.agents";
+const AGENT_ORDER = ["claude", "codex", "antigravity", "pi"];
+const rank = a => { const i = AGENT_ORDER.indexOf(a.key); return i === -1 ? AGENT_ORDER.length : i; };
 
 function shortcut(name) {
   const k = keys().find(b => b.section === "global" && b.action === name);
@@ -59,7 +61,7 @@ export default class NewMenu extends View {
   render() {
     const t = theme();
     const space = target(), folder = space && folderFor(space);
-    const choices = this.agents.filter(a => a.installed && a.key !== "opencode");
+    const choices = this.agents.filter(a => a.installed && a.key !== "opencode").sort((a, b) => rank(a) - rank(b));
     return v_flex().w_full().bg(t.popover).p(5).text_size(12.8)
       .id("new-menu").track_focus(this.handle)
       .child(this.row("terminal", svg("icons/shell.svg").size(14), "Terminal", () => run("tab.new", { space: space?.id, folder }), shortcut("tab.new")))
