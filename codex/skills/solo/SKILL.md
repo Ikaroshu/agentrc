@@ -16,7 +16,6 @@ It authorizes the request's in-scope work. Unless the user already approved the 
 - When the work turns on a design decision the user should own, finish what does not depend on it and report the options with a recommendation.
 - There is no time or turn budget. Do not narrow the work or substitute a cheaper method because the run feels long. Fast approximations may screen ideas, but establish the conclusions the report rests on with the project's real method.
 - An open question or anomaly that bears on the request is work to do, not an item for the report. Leave one open only when it needs the user's decision or authority, or data that cannot be obtained.
-- **When stuck,** meaning repeated attempts make little progress or new ideas are small variations of earlier ones, and before reporting that something cannot be done: list the core assumptions of the current approach. For each, generate one idea from its negation and one from pushing it to an extreme. Discard any idea a parameter tweak could reach. Generate the full set before judging any of it, then test the most promising one at a time.
 
 ## Check
 

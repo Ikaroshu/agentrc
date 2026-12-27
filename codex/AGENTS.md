@@ -10,9 +10,9 @@
 
 ## Debugging
 
-- Reproduce the problem and read the complete error before theorizing, and confirm the fix against that reproduction before claiming success.
-- Fix the shared root cause at its contract owner unless that would alter unrelated contracts.
-- Test one hypothesis at a time: state the result that would falsify it before running the test, and revert failed experiments. After three falsified hypotheses, list the assumptions they share and test the negation of each, then consult primary documentation, search, or a well-regarded project that solves the same problem instead of guessing.
+- Diagnose problems from evidence. Reproduce failures when practical and verify fixes against the original problem.
+- Fix the root cause where it belongs. Avoid workarounds that conceal the underlying problem.
+- When progress stalls, reconsider assumptions and seek independent evidence instead of repeatedly trying variations of the same approach.
 
 ## Communication
 
