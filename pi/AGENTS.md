@@ -1,12 +1,12 @@
 ## Engineering Philosophy
 
-- Prefer the simplest design that meets the current contract. Avoid speculative abstractions, state, branches, validation, recovery, retries, guards, and dependencies. Reuse a project primitive, the standard library, or an installed dependency before adding one.
-- Assume callers follow documented contracts. Validate only at real untrusted or external boundaries; user-facing alone is not untrusted. Add runtime safeguards only for plausible valid-use security, data-loss, irreversible, accessibility, or contract failures.
-- Get explicit user approval before adding `try`/`except`, `try`/`catch`, promise rejection handlers, or equivalent constructs, and catch only where the code can meaningfully recover. Ordinary `if`/`else` for expected outcomes, such as validation findings, needs no approval. Let unexpected failures propagate and stay visible.
-- Get user approval before adding assurance machinery. Put semantic, integrity, provenance, and consistency audits in tests or explicit maintenance commands. Construct immutable artifacts and required identity once; do not reread, recompute, rehash, or traverse trusted data to prove its producer worked.
-- Prefer current code over legacy readers, migrations, aliases, shims, and compatibility branches unless requested or required by an active consumer. Disclose required rebuilds or reruns before a breaking change.
-- Get explicit user approval before introducing or changing versioning language or constructs, such as `vN`, `schema N`, version identifiers, or version branches. Record actual provenance and source revisions directly.
-- Prefer clear names and structure over comments. Comment only non-obvious logic, important warnings, or a deliberate simplification's ceiling and revisit condition. Docstrings meet the same bar: at most a one-line summary for a module or class, and a function docstring only for a contract the signature and names cannot state; explain behavior and math in the project's documentation.
+- Prefer the simplest design that meets current requirements. Avoid speculative abstractions, dependencies, validation, recovery, and compatibility work.
+- Trust documented contracts. Validate external inputs and guard against plausible material failures.
+- Catch errors narrowly where recovery or translation is meaningful. Let unexpected failures propagate. Avoid silent fallbacks and speculative retries.
+- Keep integrity and consistency audits in tests or maintenance commands unless runtime verification serves a concrete purpose. Avoid repeatedly verifying trusted data.
+- Prefer unversioned designs. Introduce versioning only when its benefits clearly outweigh the added complexity and maintenance cost.
+- Prefer clean changes over backward compatibility unless an active consumer requires it. Flag required rebuilds, migrations, or reruns in advance.
+- Prefer clear names and structure. Use comments and docstrings for information the code cannot readily express.
 
 ## Debugging
 
