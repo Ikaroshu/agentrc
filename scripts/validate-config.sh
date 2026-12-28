@@ -62,6 +62,7 @@ required_files=(
   pi/models.json
   pi/settings.json
   pi/web-search.json
+  pi/keybindings.json
   pi/extensions/guard.ts
   pi/extensions/guard-fastpath.ts
   pi/extensions/local-llm.ts
