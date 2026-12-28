@@ -34,7 +34,7 @@ cp "$TEST_HOME/.gemini/config/config.json" "$TEST_HOME/config-before.json"
 cp "$TEST_HOME/.gemini/config/agents/unrelated.md" "$TEST_HOME/agent-before"
 cp "$TEST_HOME/.gemini/config/skills/unrelated/SKILL.md" "$TEST_HOME/skill-before"
 cp "$TEST_HOME/.codex/config.toml" "$TEST_HOME/codex-before"
-python3 "$ROOT_DIR/scripts/merge-agy-settings.py" \
+python3 "$ROOT_DIR/scripts/merge-agy-settings.py" --home "$TEST_HOME" \
   "$TEST_HOME/settings-before.json" "$ROOT_DIR/agy/settings.json" >"$TEST_HOME/settings-expected.json"
 
 HOME="$TEST_HOME" "$ROOT_DIR/agy/install.sh" >/dev/null

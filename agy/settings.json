@@ -1,9 +1,15 @@
 {
   "model": "Gemini Neon (High)",
+  "agentMode": "auto",
   "permissions": {
     "allow": [
-      "command(gh issue close)",
-      "command(gh issue comment)"
+      "read_file(~/.duckdb)",
+      "read_file(~/.local/share/direnv)",
+      "command(gh)",
+      "command(git)",
+      "command(open)",
+      "command(hc)",
+      "command(herdr-app)"
     ]
   },
   "statusLine": {

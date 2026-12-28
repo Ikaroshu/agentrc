@@ -10,7 +10,6 @@ REMOTE_EXPECTED="$TEST_DIR/remote-expected.toml"
 CLAUDE_BASELINE="$TEST_DIR/claude-baseline.json"
 CLAUDE_EXPECTED="$TEST_DIR/claude-expected.json"
 AGY_BASELINE="$TEST_DIR/agy-baseline.json"
-AGY_EXPECTED="$TEST_DIR/agy-expected.json"
 
 cleanup() {
   rm -rf "$TEST_DIR"
@@ -53,8 +52,6 @@ cat >"$AGY_BASELINE" <<'EOF'
   "statusLine": {"type": "command", "command": "legacy", "padding": 1}
 }
 EOF
-python3 "$ROOT_DIR/scripts/merge-agy-settings.py" \
-  "$AGY_BASELINE" "$ROOT_DIR/agy/settings.json" >"$AGY_EXPECTED"
 
 cat >"$BIN_DIR/ssh" <<'EOF'
 #!/usr/bin/env bash
@@ -108,6 +105,9 @@ case "$command" in
   'cat > ~/.claude/settings.json')
     mkdir -p "$SYNC_REMOTE_HOME/.claude"
     cat >"$SYNC_REMOTE_HOME/.claude/settings.json"
+    ;;
+  'printf %s "$HOME"')
+    printf '%s' "$SYNC_REMOTE_HOME"
     ;;
   'cat ~/.gemini/antigravity-cli/settings.json 2>/dev/null || true')
     if [ -f "$SYNC_REMOTE_HOME/.gemini/antigravity-cli/settings.json" ]; then
@@ -252,9 +252,12 @@ check_claude_sync() {
 check_agy_sync() {
   local name="$1"
   local remote_home="$2"
+  local expected="$TEST_DIR/$name-agy-expected.json"
 
-  if ! cmp -s "$AGY_EXPECTED" "$remote_home/.gemini/antigravity-cli/settings.json"; then
-    diff -u "$AGY_EXPECTED" "$remote_home/.gemini/antigravity-cli/settings.json" >&2
+  python3 "$ROOT_DIR/scripts/merge-agy-settings.py" --home "$remote_home" \
+    "$AGY_BASELINE" "$ROOT_DIR/agy/settings.json" >"$expected"
+  if ! cmp -s "$expected" "$remote_home/.gemini/antigravity-cli/settings.json"; then
+    diff -u "$expected" "$remote_home/.gemini/antigravity-cli/settings.json" >&2
     echo "$name sync did not preserve and merge remote Antigravity settings" >&2
     exit 1
   fi

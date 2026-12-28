@@ -399,10 +399,21 @@ for filename, (expected_effort, expected_disallowed) in agent_specs.items():
 agy_settings = json.loads((root / "agy/settings.json").read_text())
 if agy_settings != {
     "model": "Gemini Neon (High)",
-    "permissions": {"allow": ["command(gh issue close)", "command(gh issue comment)"]},
+    "agentMode": "auto",
+    "permissions": {
+        "allow": [
+            "read_file(~/.duckdb)",
+            "read_file(~/.local/share/direnv)",
+            "command(gh)",
+            "command(git)",
+            "command(open)",
+            "command(hc)",
+            "command(herdr-app)",
+        ]
+    },
     "statusLine": {"type": "command", "command": "bash ~/.gemini/antigravity-cli/statusline.sh"},
 }:
-    raise SystemExit("agy/settings.json must contain only the portable model, gh issue permissions, and status line")
+    raise SystemExit("agy/settings.json must contain only the portable model, auto mode, sandbox/command permissions, and status line")
 
 agy_agent_specs = {
     "implementer.md": ["read_file", "write_file", "edit_file", "run_command", "manage_task", "send_message"],

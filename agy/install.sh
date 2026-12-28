@@ -45,7 +45,7 @@ install_settings() {
     cp "$dst" "$current"
   fi
 
-  python3 "$ROOT_DIR/scripts/merge-agy-settings.py" "$current" "$REPO_DIR/settings.json" >"$merged"
+  python3 "$ROOT_DIR/scripts/merge-agy-settings.py" --home "$HOME" "$current" "$REPO_DIR/settings.json" >"$merged"
   rm "$current"
 
   if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$merged" "$dst"; then

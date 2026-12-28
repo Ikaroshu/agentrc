@@ -42,8 +42,13 @@ done
 for skill in "${SKILLS[@]}"; do
   scp -rq "$REPO_DIR/skills/$skill" "$REMOTE:~/.gemini/config/skills/"
 done
+REMOTE_HOME="$(ssh "$REMOTE" 'printf %s "$HOME"')"
+if [ -z "$REMOTE_HOME" ]; then
+  echo "Failed to determine remote HOME on $REMOTE" >&2
+  exit 1
+fi
 ssh "$REMOTE" 'cat ~/.gemini/antigravity-cli/settings.json 2>/dev/null || true' >"$REMOTE_SETTINGS_FILE"
-python3 "$ROOT_DIR/scripts/merge-agy-settings.py" "$REMOTE_SETTINGS_FILE" "$REPO_DIR/settings.json" \
+python3 "$ROOT_DIR/scripts/merge-agy-settings.py" --home "$REMOTE_HOME" "$REMOTE_SETTINGS_FILE" "$REPO_DIR/settings.json" \
   | ssh "$REMOTE" 'cat > ~/.gemini/antigravity-cli/settings.json'
 
 echo "Sync complete -> $REMOTE"
