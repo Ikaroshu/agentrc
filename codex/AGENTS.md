@@ -58,6 +58,10 @@
 
 ## Codex Runtime
 
+- Batch independent operations in one tool call. Run dependent operations in sequence.
+- Filter large tool outputs before they enter the conversation. Save the full output to disk when needed.
+- When leading a task, delegate substantial, self-contained investigations to a subagent and ask for concise findings with supporting evidence.
+- Use established subagent findings directly. Reinvestigate only when the evidence is missing, contradictory, or insufficient for the decision.
 - Start subagents with `fork_turns="none"` and the role in `agent_type`, such as `implementer` or `reviewer`; these instructions are the explicit request to set it. Continue one with `followup_task`.
 - Wait for agents with `wait_agent` and `timeout_ms: 3600000`, and renew silently on a timeout without new information. Use the longest supported empty terminal wait for long commands. Check separately only after abnormal duration or a concrete signal.
 - Request scoped escalation on the first Git metadata write when the worktree's resolved Git directory is outside writable roots.
