@@ -69,6 +69,7 @@ required_files=(
   pi/extensions/footer.ts
   pi/extensions/memory.ts
   pi/extensions/title.ts
+  pi/extensions/exit.ts
   scripts/merge-codex-config.py
   scripts/test-merge-codex-config.py
   scripts/merge-claude-settings.py
