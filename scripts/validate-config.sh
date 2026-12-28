@@ -59,12 +59,16 @@ required_files=(
   agy/statusline.sh
   agy/herdr-resume.py
   pi/AGENTS.md
+  pi/models.json
   pi/settings.json
   pi/web-search.json
   pi/extensions/guard.ts
   pi/extensions/guard-fastpath.ts
+  pi/extensions/local-llm.ts
+  pi/extensions/local-llm-state.ts
   pi/extensions/footer.ts
   pi/extensions/memory.ts
+  pi/extensions/title.ts
   scripts/merge-codex-config.py
   scripts/test-merge-codex-config.py
   scripts/merge-claude-settings.py
@@ -147,7 +151,6 @@ executables=(
   agy/sync-remote.sh
   agy/statusline.sh
   pi/install.sh
-  pi/sync-remote.sh
   scripts/validate-config.sh
   scripts/test-codex-install.sh
   scripts/test-claude-install.sh
@@ -163,6 +166,7 @@ executables=(
   scripts/merge-pi-settings.py
   scripts/test-merge-pi-settings.py
   scripts/test-guard-fastpath.mjs
+  scripts/test-local-llm.mjs
   herdr-app/install.sh
 )
 for path in "${executables[@]}"; do
@@ -182,7 +186,6 @@ shell_scripts=(
   agy/sync-remote.sh
   agy/statusline.sh
   pi/install.sh
-  pi/sync-remote.sh
   scripts/validate-config.sh
   scripts/test-codex-install.sh
   scripts/test-claude-install.sh
@@ -219,6 +222,7 @@ runtime_paths=(
   "$ROOT_DIR/scripts/test-sync-remote.sh"
   "$ROOT_DIR/pi/extensions/guard-fastpath.ts"
   "$ROOT_DIR/scripts/test-guard-fastpath.mjs"
+  "$ROOT_DIR/scripts/test-local-llm.mjs"
 )
 if rg -n 'archive/' "${runtime_paths[@]}" | rg -v '\.plans/archive/'; then
   echo "Active Codex, Claude, or pi code references the inert archive" >&2
@@ -254,7 +258,7 @@ if config["model"] != "gpt-6.3-astra" or config["model_reasoning_effort"] != "hi
 
 # None inherits the session's model and effort, so a default-model change needs no role edit.
 role_specs = {
-    "explorer.toml": ("explorer", "gpt-6.1-sol", "high"),
+    "explorer.toml": ("explorer", "gpt-6.2-sol", "high"),
     "implementer.toml": ("implementer", None, None),
     "reviewer.toml": ("reviewer", None, None),
 }
@@ -335,11 +339,12 @@ if settings != {
 
 pi_settings = json.loads((root / "pi/settings.json").read_text())
 if pi_settings != {
-    "defaultProvider": "openai",
-    "defaultModel": "gpt-6.1-terra",
+    "defaultProvider": "local",
+    "defaultModel": "localLLM",
     "defaultThinkingLevel": "high",
     "hideThinkingBlock": True,
     "enabledModels": [
+        "local/localLLM",
         "anthropic/claude-sonnet-5-5",
         "openai/gpt-6-astra",
         "openai/gpt-6.1-sol",
@@ -350,6 +355,15 @@ if pi_settings != {
     "skills": ["!~/.agents/skills/**"],
 }:
     raise SystemExit("pi/settings.json must contain only the portable model defaults, thinking display, enabled models, pinned packages, and the Codex skill exclusion")
+pi_models = json.loads((root / "pi/models.json").read_text())
+local_provider = pi_models.get("providers", {}).get("local", {})
+local_models = local_provider.get("models", [])
+if (
+    local_provider.get("baseUrl") != "http://127.0.0.1:8000/v1"
+    or local_provider.get("api") != "openai-completions"
+    or not any(model.get("id") == "localLLM" for model in local_models)
+):
+    raise SystemExit("pi/models.json must define the local/localLLM provider on http://127.0.0.1:8000/v1")
 json.loads((root / "pi/web-search.json").read_text())
 
 agent_specs = {
@@ -466,6 +480,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 node "$ROOT_DIR/scripts/test-guard-fastpath.mjs"
+node "$ROOT_DIR/scripts/test-local-llm.mjs"
 "$ROOT_DIR/scripts/test-codex-install.sh"
 "$ROOT_DIR/scripts/test-claude-install.sh"
 "$ROOT_DIR/scripts/test-agy-install.sh"

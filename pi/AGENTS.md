@@ -42,8 +42,8 @@
 
 ## Development Workflow
 
-- Pi is the fallback harness for basic tasks while Claude and Codex usage limits are exhausted. Do small, well-scoped work directly; when a task needs a design decision or a multi-step implementation, say so and stop instead of starting it.
+- Pi defaults to the local LLM (`local/localLLM`) for basic tasks. Do small, well-scoped work directly; when a task needs a design decision or a multi-step implementation, say so and stop instead of starting it.
 - State the plan and get the user's approval before changing files, unless the request already states the exact change.
 - When the guard denies a command or the user declines one, stop and report it; do not retry the same effect in another form.
 - Run servers and long commands, and start helper agents, through Herdr as the `herdr` skill describes. Start helpers only when the user asks.
-- Usage is billed per token from API credits: read targeted ranges instead of whole large files, and keep command output short.
+- Keep context compact: read targeted ranges instead of whole large files, and keep command output short (especially when switched to a cloud model billed from API credits).

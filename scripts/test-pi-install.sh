@@ -57,6 +57,7 @@ expect_link() {
 }
 
 expect_link "$PI_DIR/AGENTS.md" "$ROOT_DIR/pi/AGENTS.md"
+expect_link "$PI_DIR/models.json" "$ROOT_DIR/pi/models.json"
 expect_link "$PI_DIR/web-search.json" "$ROOT_DIR/pi/web-search.json"
 for source in "$ROOT_DIR"/pi/extensions/*.ts; do
   expect_link "$PI_DIR/extensions/${source##*/}" "$source"

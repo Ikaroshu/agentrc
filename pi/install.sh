@@ -65,6 +65,7 @@ echo "Installing pi settings from $REPO_DIR -> $PI_TARGET_DIR"
 echo
 
 link_path "$REPO_DIR/AGENTS.md" "$PI_TARGET_DIR/AGENTS.md" "AGENTS.md"
+link_path "$REPO_DIR/models.json" "$PI_TARGET_DIR/models.json" "models.json"
 link_path "$REPO_DIR/web-search.json" "$PI_TARGET_DIR/web-search.json" "web-search.json"
 for extension_file in "$REPO_DIR"/extensions/*.ts; do
   extension="${extension_file##*/}"

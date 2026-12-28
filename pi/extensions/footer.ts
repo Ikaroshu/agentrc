@@ -34,7 +34,8 @@ export default function (pi: ExtensionAPI) {
         const parts = [model, cwd === homedir() || cwd.startsWith(`${homedir()}/`) ? `~${cwd.slice(homedir().length)}` : cwd];
         const branch = footerData.getGitBranch();
         if (branch) parts.push(branch);
-        parts.push(`$${sessionCost(ctx).toFixed(2)}`);
+        const cost = sessionCost(ctx);
+        if (cost > 0 || ctx.model?.provider !== "local") parts.push(`$${cost.toFixed(2)}`);
 
         const usage = ctx.getContextUsage();
         const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0;

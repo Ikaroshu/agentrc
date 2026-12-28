@@ -1,4 +1,4 @@
-// Guard: screens bash calls with a cheap judge model and protects secrets,
+// Guard: screens bash calls with the local LLM judge and protects secrets,
 // files outside the project, and pi's own config apart from its memory
 // folder. Read-only commands and agentrc's pre-approved commands skip the
 // judge via guard-fastpath.ts. The judge rubric is adapted from
@@ -11,9 +11,9 @@ import { homedir, tmpdir } from "node:os";
 import { AGENTRC_CODE_PATHSPECS, AGENTRC_SCRIPTS, classifyCommand, commandWords } from "./guard-fastpath.ts";
 import { MEMORY_ROOT } from "./memory.ts";
 
-const JUDGE_PROVIDER = "anthropic";
-const JUDGE_MODEL = "claude-haiku-5-5";
-const JUDGE_TIMEOUT_MS = 15_000;
+const JUDGE_PROVIDER = "local";
+const JUDGE_MODEL = "localLLM";
+const JUDGE_TIMEOUT_MS = 30_000;
 const USER_MESSAGE_COUNT = 5;
 const USER_MESSAGE_CHARS = 1500;
 const SCRIPT_FILE_COUNT = 3;
@@ -171,11 +171,13 @@ async function judge(ctx: ExtensionContext, command: string): Promise<Block> {
   const timeout = AbortSignal.timeout(JUDGE_TIMEOUT_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, timeout]) : timeout;
   // streamSimple reports request failures, timeouts, and aborts in the result instead of throwing.
+  // "off" maps via thinkingLevelMap to "none", which Splash runs at the lowest reasoning level
+  // supported by the loaded model (off on Qwen4, low on Muse Glimmer).
   const reply = await ctx.modelRegistry
     .streamSimple(model, {
       systemPrompt: RUBRIC,
       messages: [{ role: "user", content: prompt, timestamp: Date.now() }],
-    }, { signal, reasoning: "low", maxTokens: 2048 })
+    }, { signal, reasoning: "off", maxTokens: 2048 })
     .result();
 
   if (reply.stopReason === "error" || reply.stopReason === "aborted") {

@@ -8,7 +8,7 @@ This repository contains portable Codex, Claude Code, Antigravity (`agy`), and p
 - `codex/` — Codex's `AGENTS.md` (cross-project instructions), `config.toml` (baseline merged into machine-local config), `agents/*.toml` (native roles copied as regular files to `~/.codex/agents/`; `implementer` and `reviewer` set no model, so they inherit the session's), `label-model.sh` (a prompt hook that gives the Herdr app the session's model and effort; each machine must trust it once with `/hooks`), `skills/` (installed into `~/.agents/skills/`), `install.sh`, and `sync-remote.sh`.
 - `claude/` — Claude Code's `AGENTS.md` (installed as `~/.claude/CLAUDE.md`, because Claude Code does not load a user-level `AGENTS.md`), `settings.json` (baseline merged into `~/.claude/settings.json`), `statusline.sh`, `herdr-resume.py` (a session-start hook that reports the session's resume command to herdr-core over OSC 7577, so a restart restores the session instead of a bare shell; Codex reports its own from 0.177), `agents/*.md` (`implementer.md` and `reviewer.md` serve the `build` skill; `Explore.md` and `general-purpose.md` replace the built-ins of those names to set their model and effort), `skills/`, `install.sh`, and `sync-remote.sh`.
 - `agy/` — Antigravity CLI's `AGENTS.md` (installed as `~/.gemini/config/AGENTS.md`), `settings.json` (baseline merged into `~/.gemini/antigravity-cli/settings.json`), `statusline.sh` (labels the Herdr terminal with model/effort and Gemini limits, and invokes `herdr-resume.py` to report `agy --resume` over OSC 7577; outside Herdr it renders the status line), `herdr-resume.py`, `agents/*.md` (`implementer.md` and `reviewer.md` serve the `build` skill and inherit the session model), `skills/` (installed into `~/.gemini/config/skills/`), `install.sh`, and `sync-remote.sh`.
-- `pi/` — pi's `AGENTS.md`, `settings.json` (baseline merged into `~/.pi/agent/settings.json`; it pins pi packages and excludes Codex's `~/.agents/skills`, which pi would otherwise load), `extensions/*.ts`, `web-search.json`, `skills/`, `install.sh`, and `sync-remote.sh`. pi is the fallback harness for basic tasks, billed from API credits. `auth.json` (keys from Keychain) and `memory/` (per-project memory kept by `extensions/memory.ts`) are machine-local and never synced.
+- `pi/` — pi's `AGENTS.md`, `models.json` (the `local/localLLM` provider entry matching `~/Projects/LocalLLM`), `settings.json` (baseline merged into `~/.pi/agent/settings.json`; defaults to `local/localLLM`, pins pi packages, and excludes Codex's `~/.agents/skills`, which pi would otherwise load), `extensions/*.ts`, `web-search.json`, `skills/`, and `install.sh`. pi runs on this Mac only (remote machines do not serve LocalLLM), so never sync it. `auth.json` (keys from Keychain) and `memory/` (per-project memory kept by `extensions/memory.ts`) are machine-local.
 - `herdr-app/` — Herdr app mods, layout, theme, key bindings, and settings for this Mac only; `herdr-app/install.sh`, run with the app open, copies the mods, layout, and theme into `~/.config/herdr-app/`, merges `keys.json` and `settings.json`, and switches to the `main-titled` layout when another shows. Remote machines run only herdr-core, so never sync these.
 - `scripts/` — validation and config-merge helpers.
 - `archive/` — inert documentation snapshots only. Follow their read-only inspection instructions; never extract, execute, source, install, sync, or copy them into active configuration.
@@ -29,12 +29,11 @@ Codex TUI preferences are machine-local; keep `[tui]` out of the portable baseli
 ./agy/install.sh
 ./agy/sync-remote.sh <ssh-host>
 ./pi/install.sh
-./pi/sync-remote.sh <ssh-host>
 ./herdr-app/install.sh
 ./scripts/validate-config.sh
 ```
 
-Prefer the root entrypoints for machine setup, which install or sync all four harnesses; use the per-harness scripts directly when appropriate. Validate after every config change.
+Prefer the root entrypoints for machine setup (`./install.sh` installs all four harnesses locally; `./sync-remote.sh` syncs Codex, Claude Code, and Antigravity); use the per-harness scripts directly when appropriate. Validate after every config change.
 
 ## Editing Rules
 

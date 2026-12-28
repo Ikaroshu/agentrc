@@ -52,13 +52,17 @@ export default function (pi: ExtensionAPI) {
   const setTitleFromTask = async (task: string, ctx: ExtensionContext) => {
     if (titled || ctx.mode !== "tui" || !ctx.model) return;
     titled = true;
-    const result = await ctx.modelRegistry.streamSimple(
-      ctx.model,
-      { messages: [{ role: "user", content: `${SUMMARY_INSTRUCTION}\n\n${task.slice(0, MAX_PROMPT_CHARS)}` }] },
-      { reasoning: "off" },
-    );
-    const title = cleanTitle(textOf((await result.result()).content));
-    if (title) ctx.ui.setTitle(title);
+    try {
+      const result = await ctx.modelRegistry.streamSimple(
+        ctx.model,
+        { messages: [{ role: "user", content: `${SUMMARY_INSTRUCTION}\n\n${task.slice(0, MAX_PROMPT_CHARS)}` }] },
+        { reasoning: "off" },
+      );
+      const title = cleanTitle(textOf((await result.result()).content));
+      if (title) ctx.ui.setTitle(title);
+    } catch {
+      // Title generation is best-effort; skip if the model server is unavailable.
+    }
   };
 
   pi.on("input", (event, ctx) => {
