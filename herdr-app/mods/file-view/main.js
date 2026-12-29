@@ -18,6 +18,7 @@ const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", 
 const MARKDOWN = new Set(["md", "markdown", "mdx"]);
 const PICTURE = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"]);
 const PICTURES = "data/file-view";
+const MERMAID = `${PICTURES}/mermaid`;
 // Copies the file (from its machine when `$2` names one) to `$4` and prints its pixel size when sips can read it.
 const COPY = 'mkdir -p "$1" && { if [ -n "$2" ]; then hc exec --on "$2" cat "$3" > "$4"; else cp "$3" "$4"; fi; } || exit 1; '
   + 'sips -g pixelWidth -g pixelHeight "$4" 2>/dev/null; exit 0';
@@ -148,6 +149,29 @@ function paint(diff, row) {
     const lines = colorLines(mine.map((r) => r.text).join("\n"), diff.grammar);
     mine.forEach((r, i) => { if (r.kind === side || (side === "+" && r.kind === " ")) r.runs = lines[i]; });
   }
+}
+
+// Track other fences too, so an example inside a longer code fence stays literal.
+function markdownParts(text) {
+  const parts = [];
+  let fence, start = 0;
+  for (const match of text.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
+    const [, marker, info] = match;
+    if (!fence) {
+      if (marker[0] === "`" && info.includes("`")) continue;
+      fence = { marker, mermaid: /^mermaid(?:\s|$)/i.test(info.trim()), start: match.index, body: match.index + match[0].length };
+    } else if (marker.startsWith(fence.marker) && !info.trim()) {
+      if (fence.mermaid) {
+        const before = text.slice(start, fence.start);
+        if (before.trim()) parts.push({ text: before });
+        start = match.index + match[0].length;
+        parts.push({ text: text.slice(fence.start, start), code: text.slice(fence.body, match.index).trim() });
+      }
+      fence = null;
+    }
+  }
+  if (parts.length && text.slice(start).trim()) parts.push({ text: text.slice(start) });
+  return parts;
 }
 
 export default class FileView extends View {
@@ -298,20 +322,73 @@ export default class FileView extends View {
     const current = this.docs.get(doc.id) === doc;
     if (r.code !== 0 || !current) exec("rm", ["-f", `${appHome()}/${name}`]);
     else {
-      this.dropPicture(doc);
+      this.dropImages(doc);
       const size = /pixelWidth: (\d+)\s+pixelHeight: (\d+)/.exec(r.stdout);
       doc.picture = { path: name, width: size ? +size[1] : null, height: size ? +size[2] : null };
     }
     if (current) { doc.error = r.code === 0 ? null : "This file is no longer available"; doc.loaded = true; }
   }
 
-  dropPicture(doc) {
-    if (doc.picture) exec("rm", ["-f", `${appHome()}/${doc.picture.path}`]);
+  dropImages(doc) {
+    const copies = doc.picture ? [doc.picture.path] : doc.preview?.files ?? [];
+    doc.preview = null;
+    doc.picture = null;
+    if (copies.length) return exec("rm", ["-f", ...copies.map(name => `${appHome()}/${name}`)]);
   }
 
   async close() {
-    const copies = [...this.docs.values()].filter(d => d.picture).map(d => `${appHome()}/${d.picture.path}`);
-    if (copies.length) await exec("rm", ["-f", ...copies]);
+    await Promise.all([...this.docs.values()].map(doc => this.dropImages(doc)));
+  }
+
+  async renderDiagrams(doc, preview, cx) {
+    const diagrams = preview.parts.filter(part => part.code !== undefined);
+    const request = `${MERMAID}/preview-${String(props()?.tab).replace(/\W/g, "-")}-${Date.now()}-${++this.copies}.json`;
+    const path = `${appHome()}/${request}`;
+    const images = diagrams.map((_, i) => `${request}-${i}.svg`);
+    preview.files = [request, ...images];
+    try {
+      await writeTextFile(path, JSON.stringify(diagrams.map(part => part.code)), null);
+      const result = await exec("node", [`${appHome()}/${MERMAID}/mermaid.mjs`, path, preview.theme]);
+      if (result.code !== 0) throw new Error(result.stderr.trim() || "Mermaid renderer failed");
+      const sizes = JSON.parse(result.stdout);
+      if (doc.preview !== preview) return;
+      preview.files = images;
+      diagrams.forEach((part, i) => Object.assign(part, sizes[i], { path: images[i] }));
+    } catch (error) {
+      for (const part of diagrams) part.error = String(error.message ?? error).split("\n")[0];
+    } finally {
+      // The tab may have closed or the file may have changed while Node was running.
+      const unused = preview.files === images ? [] : images.map(name => `${appHome()}/${name}`);
+      await exec("rm", ["-f", path, ...unused]);
+      if (doc.preview === preview) cx.notify();
+    }
+  }
+
+  markdownBody(doc, t, cx) {
+    const mode = settings().dark ? "dark" : "default";
+    if (doc.preview?.text !== doc.text || doc.preview.theme !== mode) {
+      this.dropImages(doc);
+      const preview = doc.preview = { text: doc.text, theme: mode, parts: markdownParts(doc.text) };
+      if (preview.parts.length) cx.spawn(cx => this.renderDiagrams(doc, preview, cx));
+    }
+    const id = `md-${doc.id}`, parts = doc.preview.parts;
+    if (!parts.length) return div().flex_1().min_h(0).px(20).py(12).child(TextView.markdown(id, doc.text).size_full().scrollable(true).selectable(true));
+    return v_flex().id(id).flex_1().min_h(0).overflow_y_scrollbar().px(20).py(12).gap(12)
+      .children(parts.map((part, i) => {
+        const key = `${id}-${i}`;
+        if (part.code === undefined) return TextView.markdown(key, part.text).selectable(true).flex_none();
+        if (part.error) return v_flex().flex_none().gap(4)
+          .child(div().text_color(t.ansi3).child(`Mermaid: ${part.error}`))
+          .child(TextView.markdown(key, part.text).selectable(true));
+        if (!part.path) return div().flex_none().text_color(t.dim).child("Rendering diagram…");
+        const room = this.diagramWidth ?? part.width;
+        const width = part.expanded ? part.width : Math.min(room, part.width);
+        const height = width * part.height / part.width;
+        return div().id(key).flex_none().h(height + 10).overflow_x_scrollbar()
+          .when(part.width > room, el => el.cursor_pointer().tooltip(part.expanded ? "Fit diagram" : "Show full size")
+            .on_click((_e, cx) => { part.expanded = !part.expanded; cx.notify(); }))
+          .child(image(part.path).w(width).h(height).flex_none());
+      }));
   }
 
   fill(doc, text) {
@@ -352,7 +429,7 @@ export default class FileView extends View {
   // whose content can change.
   sync(files, cx) {
     const open = new Set(files.map(entryId));
-    for (const [id, doc] of this.docs) if (!open.has(id)) { this.dropPicture(doc); doc.code?.release(); doc.box?.release(); this.docs.delete(id); }
+    for (const [id, doc] of this.docs) if (!open.has(id)) { this.dropImages(doc); doc.code?.release(); doc.box?.release(); this.docs.delete(id); }
     for (const entry of files) {
       const id = entryId(entry);
       if (this.docs.has(id)) continue;
@@ -477,9 +554,13 @@ export default class FileView extends View {
       : entry.diff ? this.diffBody(doc, t)
       : isPicture(entry) ? div().flex_1().min_h(0).p(16).flex().items_center().justify_center()
         .child(image(doc.picture.path).size_full().when(Boolean(doc.picture.width), e => e.max_w(doc.picture.width).max_h(doc.picture.height)))
-      : markdown && !doc.source ? div().flex_1().min_h(0).px(20).py(12).child(TextView.markdown(`md-${doc.id}`, doc.text).size_full().scrollable(true).selectable(true))
+      : markdown && !doc.source ? this.markdownBody(doc, t, cx)
       : Editor.new(doc.code).flex_1().min_h(0);
     return v_flex().id("file-view").key_context("FileView").on_action("file_view_find", () => this.find()).size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
+      .on_size_change((size, cx) => {
+        this.diagramWidth = Math.max(1, Math.floor(size.width) - 40);
+        if (doc?.preview?.parts.length) cx.notify();
+      })
       .child(h_flex().id("view-tabs").h(34).flex_none().px(6).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
         .overflow_x_scrollbar().children(files.map(tab)))
       .child(v_flex().flex_1().min_h(0).relative()
