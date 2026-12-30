@@ -79,6 +79,7 @@ required_files=(
   scripts/test-merge-agy-settings.py
   scripts/merge-pi-settings.py
   scripts/test-merge-pi-settings.py
+  scripts/test-research-serve.py
   herdr-app/settings.json
   herdr-app/layouts/main-titled.json
   herdr-app/mods/panel-switch/main.js
@@ -167,6 +168,7 @@ executables=(
   scripts/test-merge-agy-settings.py
   scripts/merge-pi-settings.py
   scripts/test-merge-pi-settings.py
+  scripts/test-research-serve.py
   scripts/test-guard-fastpath.mjs
   scripts/test-local-llm.mjs
   herdr-app/install.sh
@@ -217,6 +219,7 @@ runtime_paths=(
   "$ROOT_DIR/scripts/test-merge-agy-settings.py"
   "$ROOT_DIR/scripts/merge-pi-settings.py"
   "$ROOT_DIR/scripts/test-merge-pi-settings.py"
+  "$ROOT_DIR/scripts/test-research-serve.py"
   "$ROOT_DIR/scripts/test-codex-install.sh"
   "$ROOT_DIR/scripts/test-claude-install.sh"
   "$ROOT_DIR/scripts/test-agy-install.sh"
@@ -483,11 +486,13 @@ python3 -m py_compile "$ROOT_DIR/scripts/merge-codex-config.py" "$ROOT_DIR/scrip
   "$ROOT_DIR/scripts/merge-claude-settings.py" "$ROOT_DIR/scripts/test-merge-claude-settings.py" \
   "$ROOT_DIR/scripts/merge-agy-settings.py" "$ROOT_DIR/scripts/test-merge-agy-settings.py" \
   "$ROOT_DIR/scripts/merge-pi-settings.py" "$ROOT_DIR/scripts/test-merge-pi-settings.py" \
+  "$ROOT_DIR/codex/skills/research/serve.py" "$ROOT_DIR/scripts/test-research-serve.py" \
   "$ROOT_DIR/agy/herdr-resume.py" "$ROOT_DIR/claude/herdr-resume.py"
 python3 "$ROOT_DIR/scripts/test-merge-codex-config.py"
 python3 "$ROOT_DIR/scripts/test-merge-claude-settings.py"
 python3 "$ROOT_DIR/scripts/test-merge-agy-settings.py"
 python3 "$ROOT_DIR/scripts/test-merge-pi-settings.py"
+python3 "$ROOT_DIR/scripts/test-research-serve.py"
 if ! command -v node >/dev/null 2>&1; then
   echo "No node found; required for the guard fast path test." >&2
   exit 1
