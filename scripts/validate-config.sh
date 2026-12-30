@@ -304,8 +304,8 @@ def sections(harness, own_section):
 claude_sections = sections("claude", None)
 if sections("codex", "Codex Runtime") != claude_sections:
     raise SystemExit("claude/AGENTS.md and codex/AGENTS.md must match except for Codex Runtime")
-if sections("agy", None) != claude_sections:
-    raise SystemExit("agy/AGENTS.md and claude/AGENTS.md must match")
+if sections("agy", "Antigravity Presentation") != claude_sections:
+    raise SystemExit("agy/AGENTS.md and claude/AGENTS.md must match except for Antigravity Presentation")
 del claude_sections["Development Workflow"]
 if sections("pi", "Development Workflow") != claude_sections:
     raise SystemExit("pi/AGENTS.md must match the other harnesses except for Development Workflow")

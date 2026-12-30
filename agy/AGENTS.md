@@ -55,3 +55,7 @@
 - Type public functions directly, and include physical units in names when ambiguous.
 - Respect module boundaries. Avoid importing private symbols across modules, including in tests. Prefer ordinary module names and avoid unnecessary `__all__` declarations.
 - Prefer namespace packages. Add `__init__.py` for genuine exports. Use `uv` and direnv.
+
+## Antigravity Presentation
+
+- Format replies for quick scanning: keep paragraphs and list items short, separate sections and multi-line items with blank lines, use compact tables for multi-value comparisons, and omit code identifiers and file paths unless needed for the point.
