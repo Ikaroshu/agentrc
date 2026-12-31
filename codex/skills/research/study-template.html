@@ -15,6 +15,10 @@ h2{font-size:19px;margin:2em 0 .6em}
 .ask{background:var(--askbg);border-left:4px solid var(--ask);padding:14px 18px;margin:24px 0;border-radius:0 6px 6px 0}
 .ask>b{color:var(--ask)}
 .ask ol{margin:.5em 0 0;padding-left:1.3em}
+.issues{border:1px solid var(--ask);border-radius:6px;padding:14px 18px;margin:24px 0}
+.issues h2{margin:0 0 .5em;color:var(--ask)}
+.issues ol{margin:0;padding-left:1.4em}
+.issues li+li{margin-top:.8em}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
@@ -64,6 +68,10 @@ summary{cursor:pointer;font-weight:600}
 <div class="ask"><b>Your decision:</b> [the question]
 <ol><li><strong>[Option] (recommended).</strong> [What it would tell us or change, and its cost.]</li>
 <li><strong>[Option].</strong> [Same.]</li></ol></div>
+
+<!-- Only when something deserves its own issue. Never collapse it, and keep each entry's number. -->
+<section class="issues"><h2>Worth an issue</h2>
+<ol><li><b>[Bug, Data error, Tool gap, Improvement, or Reusable code], [confirmed or suspected]: [the finding].</b> [Its consequence.] <span class="note"><a href="01_[name]/notes.html">Evidence</a> · [Not filed, or a link to the issue]</span></li></ol></section>
 
 <h2>The questions, and where we are</h2>
 <div class="questions">

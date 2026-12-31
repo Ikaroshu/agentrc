@@ -50,9 +50,10 @@ Start it from the [template](study-template.html). Start [serve.py](serve.py) on
 
 - Lead with the answer in one sentence. Add only what it means for the decision and any caveat that could change it.
 - Give each question a verdict and a one-line answer. Nest follow-ups under the question that prompted them. Highlight and open the current question.
+- List what deserves its own GitHub issue under "Worth an issue", always visible above the questions: unresolved bugs, data errors, tool gaps, worthwhile improvements, and code worth bringing to `main`, including problems outside the study's scope. Add each when you find it and mention it in your next update. Give its type, whether it is confirmed or suspected, and its consequence in one or two sentences, with links to the evidence and to its issue once one exists. Keep each entry's number so the user can refer to it. Leave passed checks and bugs already fixed in the study's own code to the notes, and omit the section when it would be empty.
 - By default, show comparisons, trends, and distributions in a labeled chart directly under the answer they support, including inside a question. Use inline SVG or CSS to keep the page self-contained. Explain why the pattern matters without repeating the values. Reserve tables for exact lookups.
 - When a question opens, show the test, comparison, result, and limits. Aim for 120 words or fewer, with enough detail to challenge the method. Put supporting detail in the question's `notes.html`, linked as “Method and results”. Use HTML for all linked notes so they open directly in Safari.
-- With the questions closed, aim for 300 words or fewer, including in the final report. Fold small questions together instead of letting the list grow past about ten.
+- With the questions closed, aim for 300 words or fewer outside "Worth an issue", including in the final report. Fold small questions together instead of letting the list grow past about ten.
 - Keep the page easy to scan even below those targets. Give each chart one clear takeaway. If text or labels crowd the page, move secondary detail into the linked notes and preserve readable type and spacing.
 - Rewrite instead of appending. Leave out approvals, test counts, file paths, and internal codes such as "C7".
 
@@ -72,6 +73,6 @@ Do the exploring, choosing, and interpreting yourself. Give the `implementer` su
 
 ## Finish
 
-When the main question is answered, make the page final: the answer and recommendation on top, then the questions, then collapsed sections for limitations, any code worth keeping with the validation it still needs, and what the repository requires. Report the answer and end with one closing request that lists what would be committed, posted, kept, and deleted.
+When the main question is answered, make the page final: the answer and recommendation on top, then "Worth an issue", then the questions, then collapsed sections for limitations and what the repository requires. Code worth bringing to `main` states the validation it still needs. Report the answer and the unfiled "Worth an issue" entries by number, and end with one closing request that lists which of them you recommend filing through the `issue` skill and what would be committed, posted, kept, and deleted.
 
 Approval covers those steps. First check that no job, subagent, or other work still needs what will be deleted. Keep the page, log, notes, scripts, compact results, and inputs that are unique or expensive to rebuild. Record the outcome in `log.md` and mark the page closed. Deleting remote branches or cloud data needs its own explicit approval.
