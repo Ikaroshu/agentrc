@@ -46,7 +46,7 @@ Lead updates with the most useful finding or progress. Explain what is being tes
 
 ### The page
 
-Start it from the [template](study-template.html). Start [serve.py](serve.py) on the study directory in the background (outside the sandbox so browsers can connect) to get its URL, open that URL in the local browser once, and share it with the user so Mac, iPad, and iPhone use the same address; restart it when resuming a study in a new session, because the server stops when the session ends. Edit `study.html` in place: it reloads when the user returns to its tab. Update it when a question starts, when it is answered, and when a decision is needed.
+Start it from the [template](study-template.html). Start [serve.py](serve.py) on the study directory as a background command of this session (outside the sandbox so browsers can connect; do not detach it with `&`, `nohup`, `setsid`, or `hc run`) to get its URL, open that URL in the local browser once, and share it with the user so Mac, iPad, and iPhone use the same address; restart it when resuming a study in a new session, because the server stops when the session ends. Edit `study.html` in place: it reloads when the user returns to its tab. Update it when a question starts, when it is answered, and when a decision is needed.
 
 - Lead with the answer in one sentence, then a short paragraph on why, what it means for the decision, and any caveat that could change it. Follow with the one to three charts that carry the answer, such as the main comparison, how it held up over time, and its cost or risk, each with a sentence or two on what it shows.
 - Give each question a verdict and a one-line answer. Nest follow-ups under the question that prompted them. Highlight and open the current question.

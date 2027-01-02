@@ -9,6 +9,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -71,6 +72,52 @@ def detect_tailscale_address(tailscale_cmd: str = "tailscale") -> tuple[str, str
     return (ipv4, display_host)
 
 
+def pid_is_alive(pid: int) -> bool:
+    """Return True if process pid still exists."""
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def collect_ancestor_pids(start_pid: int | None = None) -> list[int]:
+    """Return owning ancestor PIDs (> 1) starting at start_pid (default: current PPID)."""
+    pid = os.getppid() if start_pid is None else start_pid
+    if pid <= 1:
+        return []
+
+    ppid_map: dict[int, int] = {}
+    try:
+        proc = subprocess.run(
+            ["ps", "-axo", "pid=,ppid="],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                    ppid_map[int(parts[0])] = int(parts[1])
+    except (FileNotFoundError, OSError, subprocess.SubprocessError):
+        pass
+
+    ancestors: list[int] = []
+    seen: set[int] = set()
+    curr = pid
+    while curr > 1 and curr not in seen:
+        seen.add(curr)
+        ancestors.append(curr)
+        curr = ppid_map.get(curr, 0)
+    return ancestors
+
+
 class StudyRequestHandler(SimpleHTTPRequestHandler):
     """Serve static study files with no-store caching and dotfile/escape protection."""
 
@@ -121,8 +168,16 @@ def serve_study(
     bind_ip: str | None = None,
     display_host: str | None = None,
     port: int = 0,
+    poll_interval_s: float = 2.0,
 ) -> None:
-    """Bind, print the study URL immediately, and serve until terminated."""
+    """Bind, print the study URL immediately, and serve until terminated or orphaned."""
+    initial_ppid = os.getppid()
+    if initial_ppid <= 1:
+        raise SystemExit(
+            "serve.py: parent process already exited; run as a session background task without detaching."
+        )
+    ancestors = collect_ancestor_pids(initial_ppid)
+
     if bind_ip is None:
         detected_ip, detected_host = detect_tailscale_address()
         bind_ip = detected_ip
@@ -132,11 +187,28 @@ def serve_study(
 
     server = make_server(study_dir, bind_ip, port)
     actual_port = server.server_address[1]
+    stop_event = threading.Event()
 
-    def _stop(_signum: int, _frame: object) -> None:
-        threading.Thread(target=server.shutdown, daemon=True).start()
+    def _trigger_shutdown() -> None:
+        if not stop_event.is_set():
+            stop_event.set()
+            threading.Thread(target=server.shutdown, daemon=True).start()
 
-    signal.signal(signal.SIGTERM, _stop)
+    def _handle_signal(_signum: int, _frame: object) -> None:
+        _trigger_shutdown()
+
+    signal.signal(signal.SIGTERM, _handle_signal)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, _handle_signal)
+
+    def _watch_ancestors() -> None:
+        while not stop_event.wait(poll_interval_s):
+            if os.getppid() != initial_ppid or any(not pid_is_alive(pid) for pid in ancestors):
+                _trigger_shutdown()
+                return
+
+    watcher = threading.Thread(target=_watch_ancestors, daemon=True)
+    watcher.start()
 
     print(f"http://{host}:{actual_port}/study.html", flush=True)
     try:
@@ -144,6 +216,7 @@ def serve_study(
     except KeyboardInterrupt:
         pass
     finally:
+        stop_event.set()
         server.server_close()
 
 

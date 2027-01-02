@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import signal
 import socket
 import stat
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 from http.client import HTTPResponse
 from pathlib import Path
 from typing import Any
@@ -151,6 +156,67 @@ def test_concurrent_ephemeral_ports(serve: Any, tmp: Path) -> None:
         srv_b.server_close()
 
 
+def test_parent_exit_and_sighup(serve: Any, tmp: Path) -> None:
+    study = tmp / "lifecycle"
+    study.mkdir()
+    (study / "study.html").write_text("<h1>Lifecycle</h1>")
+
+    assert serve.pid_is_alive(os.getpid())
+    ancestors = serve.collect_ancestor_pids()
+    if os.getppid() > 1:
+        assert ancestors and ancestors[0] == os.getppid()
+
+    # Spawn a middle process that starts serve_study and then exits without killing it.
+    launcher = (
+        "import importlib.util, subprocess, sys; "
+        f"spec = importlib.util.spec_from_file_location('s', {str(SERVE_PATH)!r}); "
+        "child = subprocess.Popen("
+        "[sys.executable, '-c', "
+        f"\"import importlib.util; from pathlib import Path; "
+        f"spec = importlib.util.spec_from_file_location('s', {str(SERVE_PATH)!r}); "
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+        f"m.serve_study(Path({str(study)!r}), bind_ip='127.0.0.1', poll_interval_s=0.05)\"], "
+        "stdout=subprocess.PIPE, text=True); "
+        "url = child.stdout.readline().strip(); "
+        "print(f'{child.pid} {url}', flush=True)"
+    )
+    out = subprocess.run([sys.executable, "-c", launcher], check=True, capture_output=True, text=True).stdout.strip()
+    child_pid_str, url = out.split(" ", 1)
+    child_pid = int(child_pid_str)
+    assert url.startswith("http://127.0.0.1:") and url.endswith("/study.html")
+
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline and serve.pid_is_alive(child_pid):
+        time.sleep(0.05)
+    assert not serve.pid_is_alive(child_pid), f"orphaned serve.py (pid {child_pid}) did not exit after parent died"
+
+    if hasattr(signal, "SIGHUP"):
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import importlib.util; from pathlib import Path; "
+                    f"spec = importlib.util.spec_from_file_location('s', {str(SERVE_PATH)!r}); "
+                    "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+                    f"m.serve_study(Path({str(study)!r}), bind_ip='127.0.0.1', poll_interval_s=0.5)"
+                ),
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            assert proc.stdout is not None
+            hup_url = proc.stdout.readline().strip()
+            assert hup_url.startswith("http://127.0.0.1:")
+            proc.send_signal(signal.SIGHUP)
+            assert proc.wait(timeout=3) == 0
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=3)
+
+
 def main() -> None:
     serve = load_serve_module()
     with tempfile.TemporaryDirectory() as raw_tmp:
@@ -158,6 +224,7 @@ def main() -> None:
         test_tailscale_detection(serve, tmp)
         test_http_serving_and_guards(serve, tmp)
         test_concurrent_ephemeral_ports(serve, tmp)
+        test_parent_exit_and_sighup(serve, tmp)
 
 
 if __name__ == "__main__":
